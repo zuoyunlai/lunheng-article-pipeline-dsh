@@ -18,7 +18,7 @@
 
 </div>
 
-> 版本：v19.27.22（DSH bundle：package.json + cordis.patch.yml + lib/index.js）
+> 版本：v19.27.23（DSH bundle：package.json + cordis.patch.yml + lib/index.js）
 
 > **装前必读**：面板（v18.93.0 起默认开）、机制写保护、脱敏均**默认开启**；详见 `SECURITY.md`。
 
@@ -137,7 +137,7 @@ patch 层做两件事：**插入一行本包自注册行**（`- id: lunheng-arti
 **只推 tag 发布，禁止本地 `npm publish`**（本地直发会绕过 CI 四道门与 OIDC 来源证明，且 npm 版本不可覆盖）。
 
 ```sh
-git tag v19.27.22 && git push origin v19.27.22   # 一次只推 1 个 tag（GitHub：单次 push >3 个 tag 不触发任何 workflow）
+git tag v19.27.23 && git push origin v19.27.23   # 一次只推 1 个 tag（GitHub：单次 push >3 个 tag 不触发任何 workflow）
 # publish.yml 依次跑：门 1 一致性 → 门 2 打包面 → 门 3 机械卫生 → 门 4 打包产物冒烟 → 脚本回归测试
 #   → tag/版本一致校验 → 幂等守卫 → OIDC 发布 --provenance --tag dsh → 发布后审计
 ```
