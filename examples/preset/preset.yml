@@ -1,2 +1,16 @@
-name: 论衡分档
-description: 论衡（lunheng-article-pipeline）专用预设：三档 subagent 工具按角色能力分模型（检索 T1-T3 便宜快 / 分析写作 T4-T5 推理强 / 批判审计 T6+T7+T9+G14 顶配防漏判），模型经 LUNHENG_*_PROVIDER + LUNHENG_*_MODEL 环境变量覆盖。**v18.2.6 起默认不挂载**：三行 `- insert:` 改为「显式开启才装载」——不设任何 `LUNHENG_*` 时零成本（旧版默认装载，等于每会话白付 3 份与内置 `subagent` 完全同义的工具 schema）；设任一档 `*_PROVIDER`/`*_MODEL` 或 `LUNHENG_TIERING=on` 即自动装载。真源：references/_shared/模型路由.md + scripts/model-routing.mjs + 包根 cordis.patch.yml 的「分档闸门」段。
+# 论衡分档 preset —— 人读参考（**DSH 不读本文件**）
+#
+# 现行契约里 preset 的显示名/描述/排序都在 `agent.cordis.yml` 的声明行 `config` 内
+# （`name` / `description` / `order`）。本文件只是同一事实的**人读副本**，供不熟悉 YAML 的
+# 读者快速看清单；改显示文案请改 `agent.cordis.yml`，不要只改这里。
+display:
+  id: lunheng-tiered
+  name: 论衡分档
+  description: >-
+    论衡专用预设：检索（T1-T3 便宜快）/ 强推理（T4-T5）/ 顶配（T6+T7+T9+G14 防漏判）三档 subagent
+    工具按角色能力分模型；模型经 LUNHENG_*_PROVIDER + LUNHENG_*_MODEL 覆盖。未设任何 LUNHENG_*
+    时三行不装载；设任一档或 LUNHENG_TIERING=on 即装载；LUNHENG_TIERING=off 强制不装载。
+roles:
+  subagent_retrieval: [T1, T2, T3]
+  subagent_strong: [T4, T5]
+  subagent_audit: [T6, T7, T9, G14]

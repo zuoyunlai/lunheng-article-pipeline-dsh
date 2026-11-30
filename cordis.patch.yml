@@ -1,4 +1,4 @@
-# lunheng-article-pipeline bundle patch（DSH 原生插件 v19.27.23）
+# lunheng-article-pipeline bundle patch（DSH 原生插件 v19.27.24）
 #
 # 本文件用 DSH cordis-plugin-include 的 `- insert:` 列表语法在 standard 组合树之上叠加 4 行：
 #   1. **本包入口（自注册行）**：`name: lunheng-article-pipeline` → loader 按包名解析到
@@ -133,13 +133,13 @@
 
 # ── 5. 标准（DSH 默认）— 论衡的 preset 落地说明（本段无 patch 行）─────────
 # 本段为说明性注释，不含 patch 行。
-# ✅ 命名状态（v19.0.0 更新；v18.99.0 曾为「命名限定」）：论衡**有**一份合法 preset 目录 = `examples/preset/`。
-#    官方判定 preset 的依据 = 目录内含组合文件 `agent.cordis.yml`
-#    （`dsh-agent-presets/lib/types/discovery.js` 的 `COMPOSITION_FILE`；缺该文件的目录按官方诊断
-#    「still occupies the id」——占了 id 但加载不了）。v18.61.0–18.99.0 期间那份组合文件叫
-#    `agent-tiered/cordis.yml`，**名字不落在契约上** ⇒ 当时「本包没有可加载的 preset 目录」是对的（反哺报告 N3）；
-#    v19.0.0 改名到 `agent.cordis.yml`，契约面闭合。注意：`examples/preset/` 在 **node_modules 内**，
-#    DSH 只扫它配置的 preset 根 ⇒ 要**放进/软链到你的 preset 根**才生效（本包不自动注册预设根）。
+# ✅ 形态（v19.27.24 更新，2026-11-30 反哺 F-16）：`examples/preset/` 是**可安装的 bundle**，
+#    不再是目录式 preset。DSH 0.2.2 线起目录式发现（`\/.agent-presets/<id>/`）已被移除
+#    （官方原文「Nothing reads that directory any more」）——v19.0.0 写的「放进/软链到 preset 根」
+#    在现行宿主上**不会加载且无诊断**。现行契约：`package.json` 声明 `dsh.bundle.patch` →
+#    `agent.cordis.yml`，后者插一行 `name: '@deepseek-ai/dsh-agent-preset'` 的声明行，
+#    `config: { id, plugins, name, description, order }`；用 `plugin_manager` 的 `install_bundle`
+#    安装本目录即得到 `论衡分档` preset。本包**不自动注册**该 preset（它只随 `examples` 发布）。
 #    **预设不携带技能**（刻意决定）：技能始终由包入口 `ctx.skills.register()` 注册（runtime rank 250），
 #    不做 `customSkillDirs`/`baseUrl` 携带——双注册会**静默**由 250 压过 300，且两处正文可能漂移；理由见
 #    `examples/preset/agent.cordis.yml` 头注释。
@@ -149,8 +149,8 @@
 #    ③ 发布后用一次性 profile 实测组合树中出现 `name: lunheng-article-pipeline` 行。
 # DSH 默认包含 dsh-base / dsh-web-app / dsh-agent-presets/standard；
 # 论衡不重写 standard 全部内容，只通过上述 insert: 列表叠加分档 subagent 工具。
-# examples/preset/ 目录现有 **3 个条目**：`preset.yml`（分档说明）+ `README.md`（安装指南）+
-#  `agent.cordis.yml`（v18.61.0/H6 落地、v19.0.0 改名为契约名的**组合配置**，随包发布），见该目录 README §6。
+# examples/preset/ 目录现有 **4 个条目**：`package.json`（bundle 声明）+ `agent.cordis.yml`（声明行 patch）+
+#  `preset.yml`（人读参考，DSH 不读）+ `README.md`（安装与边界），随包发布，见该目录 README。
 #  早期版本的同名文件（standard 全量副本，~16KB）曾删除——
 #  DSH v5.5.0+ 的 cordis-plugin-include 用 patch 增量叠加，不再需要"凑出有效"副本（故现文件只含三条 `- insert:` 行）。
 #  （沿革：v18.99.0 本段旧文写「目录只保留 preset.yml + README.md」，漏了 H6 的配置片段；同版已更正为 3 条目，

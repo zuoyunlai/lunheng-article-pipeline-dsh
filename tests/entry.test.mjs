@@ -144,11 +144,26 @@ test('C 组：注册 4 个原生工具（m_gate report 可写门报告），规�
   const disposers = await installLunhengTools(ctx, {
     skillRoot: join(PACKAGE_ROOT, 'skills', 'lunheng-article-pipeline'),
     defineToolFactory: async () => ({ defineTool: fakeDefineTool }),
+    scriptTimeoutMs: 120000,   // v19.27.24：入口总是传 `Config.scriptTimeoutMs`（默认 120000），测试照此传
   })
   assert.equal(disposers.length, 4, '应返回 4 个 disposer')
   assert.equal(regs.length, 4, '应注册 lunheng_m_gate / lunheng_char_count / lunheng_handoff_check / lunheng_ethics_sanitize 四个工具')
   const names = regs.map((t) => t.name).sort()
   assert.deepEqual(names, ['lunheng_char_count', 'lunheng_ethics_sanitize', 'lunheng_handoff_check', 'lunheng_m_gate'])
+
+  // v19.27.24（F-15）：三个脚本型工具必须声明协作式超时预算，宿主 `guard/timeout-policy`
+  //   据此产出可路由的 `TOOL_TIMEOUT`；纯函数工具（ethics_sanitize）不声明（它不观察 signal，
+  //   声明超时等于承诺一个做不到的取消）。
+  for (const n of ['lunheng_m_gate', 'lunheng_char_count', 'lunheng_handoff_check']) {
+    const tool = regs.find((t) => t.name === n)
+    assert.equal(typeof tool.timeoutMs, 'number', `${n} 必须声明 timeoutMs（协作式超时）`)
+    assert.ok(tool.timeoutMs > 0 && Number.isFinite(tool.timeoutMs), `${n} 的 timeoutMs 必须是正有限数`)
+  }
+  assert.equal(
+    regs.find((t) => t.name === 'lunheng_ethics_sanitize').timeoutMs,
+    undefined,
+    'ethics_sanitize 是同步纯函数，不得声明 timeoutMs（无法协作取消）',
+  )
 
   const charTool = regs.find((t) => t.name === 'lunheng_char_count')
   assert.equal(charTool.parameters?.file?.required, true, 'file 参数必填')

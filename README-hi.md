@@ -18,9 +18,9 @@
 
 </div>
 
-> 版本：v19.27.23（DSH bundle：package.json + cordis.patch.yml + lib/index.js）
+> 版本：v19.27.24（DSH bundle：package.json + cordis.patch.yml + lib/index.js）
 
-> एक DeepSeek Harness (DSH) बंडल जो **माँग पर दो एजेंट स्किल** पंजीकृत करता है: `lunheng-article-pipeline` (मुख्य 9-भूमिका पाइपलाइन) और `lunheng-commands` (पतला wrapper जो 13 `/lunheng-*` स्लैश आदेश देता है: draft / resume / cite / audit / journal / ppt / history / rollback / status / stats / gate / abort / help; **कोई नई भूमिका नहीं, कोई नया M-द्वार आइटम नहीं**; देखें `skills/lunheng-commands/SKILL.md`)। मुख्य स्किल दीर्घ लेखन — शोध-पत्र, उद्योग विश्लेषण, व्यावसायिक समीक्षा और लंबे लेख — को **मानव-सहभागिता वाली 9-भूमिका पाइपलाइन** में बदल देती है।
+> एक DeepSeek Harness (DSH) बंडल जो **माँग पर दो एजेंट स्किल** पंजीकृत करता है: `lunheng-article-pipeline` (मुख्य 9-भूमिका पाइपलाइन) और `lunheng-commands` (पतला wrapper जो 13 `/lunheng -X` शॉर्टहैंड (2 होस्ट आदेश (status / stats) + 11 स्किल-साइड शॉर्टहैंड) देता है: draft / resume / cite / audit / journal / ppt / history / rollback / status / stats / gate / abort / help; **कोई नई भूमिका नहीं, कोई नया M-द्वार आइटम नहीं**; देखें `skills/lunheng-commands/SKILL.md`)। मुख्य स्किल दीर्घ लेखन — शोध-पत्र, उद्योग विश्लेषण, व्यावसायिक समीक्षा और लंबे लेख — को **मानव-सहभागिता वाली 9-भूमिका पाइपलाइन** में बदल देती है।
 
 ## What this is
 
@@ -96,7 +96,7 @@ lunheng-article-pipeline/                 # पैकेज ही रिपॉ�
 │   ├── README.md             # स्किल-स्तरीय रीडमी (चीनी)
 │   ├── references/           # 9 भूमिका कार्ड, टेम्पलेट, द्वार-एल्गोरिद्म, पत्रिका-कोश
 │   └── scripts/              # निर्भरता-रहित .mjs सत्यापन स्क्रिप्ट (संख्या: स्किल की श्वेतसूची पंक्ति देखें)
-├── skills/lunheng-commands/   # सहयोगी स्किल: 13 /lunheng-* स्लैश आदेश (draft / resume / cite / audit / journal / ppt / history / rollback / status / stats / gate / abort / help)
+├── skills/lunheng-commands/   # सहयोगी स्किल: 13 /lunheng -X शॉर्टहैंड (2 होस्ट आदेश + 11 स्किल-साइड शॉर्टहैंड) (draft / resume / cite / audit / journal / ppt / history / rollback / status / stats / gate / abort / help)
 │   ├── SKILL.md              # आदेश प्रवेश (आदेश सूची, डिस्पैच मॉडल)
 │   ├── README.md             # आदेश-स्तरीय readme
 │   ├── scripts/              # आदेश हैंडलर (जैसे lunheng-stats.mjs)
@@ -104,7 +104,7 @@ lunheng-article-pipeline/                 # पैकेज ही रिपॉ�
 ├── scripts/                  # रिपॉज़िटरी द्वार: पैकेजिंग सतह + यांत्रिक स्वच्छता + पैकेज स्मोक
 ├── tests/                    # node --test सूट (स्क्रिप्ट + प्रवेश स्मोक)
 ├── docs/                     # स्थापना, उपयोग, संरचना, faq, समस्या-निवारण
-├── examples/preset/          # मॉडल-स्तर नोट्स और स्थापना मार्गदर्शिका
+├── examples/preset/          # मॉडल-स्तर preset bundle (वैकल्पिक स्थापना)
 ├── README.md                 # अंग्रेज़ी स्रोत
 ├── README-zh.md README-es.md README-pt.md README-hi.md
 ├── SECURITY.md CHANGELOG.md CONTRIBUTING.md LICENSE
@@ -133,7 +133,7 @@ patch परत दो काम करती है: **इस पैकेज �
 संस्करण **केवल tag से** प्रकाशित होते हैं; स्थानीय `npm publish` वर्जित है (यह CI द्वारों और OIDC provenance को दरकिनार करता है, और npm संस्करण कभी अधिलेखित नहीं हो सकता)।
 
 ```sh
-git tag v19.27.23 && git push origin v19.27.23   # एक बार में एक ही tag (GitHub: >3 tag एक push में कोई workflow नहीं चलाता)
+git tag v19.27.24 && git push origin v19.27.24   # एक बार में एक ही tag (GitHub: >3 tag एक push में कोई workflow नहीं चलाता)
 # publish.yml क्रम: द्वार 1 सुसंगति → द्वार 2 पैकेजिंग → द्वार 3 स्वच्छता → द्वार 4 पैकेज स्मोक → स्क्रिप्ट परीक्षण
 #   → tag/संस्करण समानता → idempotency गार्ड → OIDC publish --provenance --tag dsh → प्रकाशन-पश्चात लेखा-परीक्षा
 ```

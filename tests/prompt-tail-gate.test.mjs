@@ -1,11 +1,13 @@
-// promptTail 常驻注入门控回归测试（v19.27.21 · 第三方全量审计-2026-11-19 §P2-1）
+// promptTail 常驻注入门控回归测试（v19.27.21 立；v19.27.24 改机制）
 //
-// 为什么要这一条：H4 钩子原本**每次** system-prompt/assemble 都无条件追加约 400–600 B 的段，
-//   而本包的价值只在「真的要写长文」时兑现——第三方审计的那一轮会话从未用过论衡，却整轮挂着它。
-//   加了开关之后，**门控本身**必须有测试：否则「auto 永不注入」与「auto 永远注入」两种退化
-//   在 h3-h4-h7 那组（已显式传 always 测内容）里都看不出来。
+// 为什么要这一条：H4 原本每次提示词装配都无条件追加约 400–600 B 的段，而本包的价值只在
+//   「真的要写长文」时兑现。加了开关之后，**门控本身**必须有测试：否则「auto 永不注入」与
+//   「auto 永远注入」两种退化在只测内容的那组用例里都看不出来。
 //
-// 四个状态穷举：never / always / auto-无项目 / auto-有项目。缺一个就有一角未验。
+// v19.27.24（反哺 2026-11-30 F-13）：H4 从 `system-prompt/assemble` waterfall 改为
+//   `ctx.systemPrompt.section()`。门控判定从「listener 内早退」移进 section 的 text provider：
+//   不注入时返回空串（宿主渲染时空段不贡献内容）。四个状态穷举保持不变：
+//   never / always / auto-无项目 / auto-有项目。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
@@ -17,32 +19,33 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..')
 const INDEX_MOD = join(ROOT, 'lib', 'index.js')
 
-/** 与 tests/h3-h4-h7-listeners.test.mjs 同款的极简 ctx（只收监听器）。 */
+/** 与 tests/h3-h4-h7-listeners.test.mjs 同款的极简 ctx（收 section 注册 + 监听器）。 */
 function makeCtx() {
   const listeners = {}
+  const sections = []
   const ctx = {
-    get: (n) => (n === 'tools' ? { register: () => () => {}, guard: () => () => {} } : undefined),
+    get: (n) => ({
+      tools: { register: () => () => {}, guard: () => () => {} },
+      systemPrompt: { section: (definition) => { sections.push(definition); return () => {} } },
+    })[n],
     on: (event, listener) => { (listeners[event] ??= []).push(listener); return () => {} },
     effect: (fn) => { const r = fn(); return typeof r === 'function' ? r : () => {} },
     commands: { register: () => () => {} },
     skills: { register: () => () => {} },
     logger: { info: () => {}, warn: () => {}, error: () => {} },
   }
-  return { ctx, listeners }
+  return { ctx, listeners, sections }
 }
 
-/** 跑一次 assemble，返回追加段文本（没有追加则空串）。 */
+/** 按给定开关与装配 context 取论衡段的文本（不注入时为空串）。 */
 async function tailFor(config, context) {
-  const { ctx, listeners } = makeCtx()
+  const { ctx, sections } = makeCtx()
   const mod = await import(pathToFileURL(INDEX_MOD).href)
   mod.apply(ctx, config)
   await new Promise((r) => setTimeout(r, 60))
-  const h = (listeners['system-prompt/assemble'] || [])[0]
-  assert.ok(h, 'H4 监听器未注册')
-  const assembly = { sections: [], contexts: [], tools: [], variables: { model: 'x' } }
-  const out = await h(assembly, context, async () => assembly)
-  assert.deepEqual(out.variables, assembly.variables, '无论是否注入，下游装配结果都不得被改动')
-  return (out.sections || []).filter((s) => s.name === 'lunheng').map((s) => s.text).join('')
+  const def = sections.find((s) => s.name === 'lunheng')
+  assert.ok(def, 'H4 section 未注册')
+  return String(await def.text(context))
 }
 
 /** 造一个「有在跑的论衡项目」的工作区。 */
@@ -88,15 +91,7 @@ test('auto（默认）：工作区有 run/<项目>/status.md 时注入', async (
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
-test('水fall 纪律：不注入时也必须先调用 next()（不得截断下游）', async () => {
-  const { ctx, listeners } = makeCtx()
-  const mod = await import(pathToFileURL(INDEX_MOD).href)
-  mod.apply(ctx, { promptTail: 'never' })
-  await new Promise((r) => setTimeout(r, 60))
-  const h = (listeners['system-prompt/assemble'] || [])[0]
-  let called = 0
-  const assembly = { sections: [{ name: 'persona', text: 'x' }], variables: { model: 'm' } }
-  const out = await h(assembly, { agent: {} }, async () => { called++; return assembly })
-  assert.equal(called, 1, 'never 分支也必须调用 next() 恰好一次——否则会截断模型选择等下游监听器')
-  assert.deepEqual(out.variables, assembly.variables)
+test('section 契约：text provider 不抛错（ctx 缺 agent/session 时按「无活动」处理，不炸装配）', async () => {
+  const tail = await tailFor({ promptTail: 'auto' }, {})
+  assert.equal(tail, '', 'context 缺 cwd 时按无活动处理，返回空串而不是抛错')
 })

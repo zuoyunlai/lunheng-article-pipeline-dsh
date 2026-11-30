@@ -18,13 +18,13 @@
 
 </div>
 
-> 版本：v19.27.23（DSH bundle：package.json + cordis.patch.yml + lib/index.js）
+> 版本：v19.27.24（DSH bundle：package.json + cordis.patch.yml + lib/index.js）
 
 > **Read before installing**: run panel (v18.93.0+ default on), mechanism write guard, ethics sanitizer — all **ON by default**; switches and limits in `SECURITY.md`.
 
 > A DeepSeek Harness (DSH) bundle that registers **two on-demand agent skills**:
 > - `lunheng-article-pipeline` — the main 9-role pipeline (T1–T9, see below).
-> - `lunheng-commands` — a thin wrapper exposing 13 `/lunheng-*` slash commands (draft / resume / cite / audit / journal / ppt / history / rollback / status / stats / gate / abort / help).
+> - `lunheng-commands` — a thin wrapper exposing 13 `/lunheng -X` shorthands (2 host commands (status / stats), plus 11 skill-side shorthands: draft / resume / cite / audit / journal / ppt / history / rollback / gate / abort / help).
 >     No new role, no new M-gate item; see `skills/lunheng-commands/SKILL.md`.
 >
 > The main skill turns long-form production — academic papers, industry analysis, business commentary, and long-form articles — into a **9-role pipeline with a human in the loop**.
@@ -103,7 +103,7 @@ lunheng-article-pipeline/                 # the package is the repository
 │   ├── README.md             # skill-level readme (Chinese)
 │   ├── references/           # 9 role cards, templates, shared gate algorithms, journal database
 │   └── scripts/              # zero-dependency .mjs verification scripts (count: see the skill's whitelist line)
-├── skills/lunheng-commands/   # companion skill: 13 /lunheng-* slash commands (draft / resume / cite / audit / journal / ppt / history / rollback / status / stats / gate / abort / help)
+├── skills/lunheng-commands/   # companion skill: 13 /lunheng -X shorthands (2 host commands + 11 skill-side shorthands)
 │   ├── SKILL.md              # commands entry (command list, dispatch model)
 │   ├── README.md             # commands-level readme
 │   ├── scripts/              # command handlers (e.g. lunheng-stats.mjs)
@@ -111,7 +111,7 @@ lunheng-article-pipeline/                 # the package is the repository
 ├── scripts/                  # repository gates: packaging surface + mechanical hygiene + pack smoke
 ├── tests/                    # node --test suites (scripts + plugin entry smoke)
 ├── docs/                     # installation, usage, architecture, faq, troubleshooting
-├── examples/preset/          # model-tier notes and install guide
+├── examples/preset/          # model-tier preset bundle (optional install)
 ├── README.md                 # this file (English source)
 ├── README-zh.md README-es.md README-pt.md README-hi.md
 ├── SECURITY.md CHANGELOG.md CONTRIBUTING.md LICENSE
@@ -140,7 +140,7 @@ The patch layer does two things: it **inserts one row for this package** (`- id:
 Releases are **tag-only**; a local `npm publish` is forbidden (it would bypass the CI gates and OIDC provenance, and a published npm version can never be overwritten).
 
 ```sh
-git tag v19.27.23 && git push origin v19.27.23   # push one tag at a time (GitHub: >3 tags in one push triggers no workflow)
+git tag v19.27.24 && git push origin v19.27.24   # push one tag at a time (GitHub: >3 tags in one push triggers no workflow)
 # publish.yml then runs gate 1 consistency → gate 2 packaging surface → gate 3 hygiene → gate 4 pack smoke → script tests
 #   → tag/version equality → idempotency guard → OIDC publish --provenance --tag dsh → post-publish audit
 ```

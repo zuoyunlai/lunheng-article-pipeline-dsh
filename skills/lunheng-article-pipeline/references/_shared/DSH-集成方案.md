@@ -1,6 +1,6 @@
 # 论衡 × DSH 能力面集成方案
 
-> 版本：v19.27.23
+> 版本：v19.27.24
 > **用途**：把论衡的既有机制（**随包脚本** / 并行阶段 / 状态机 / 人在环闸门）**对齐 DSH 已有能力面**，替代平行自建。§一–§六 是**实施方案**，§七 是**落地状态表**，§八 是**可选配方**。**脚本清单与数量真源 = `SKILL.md` §执行能力边界 的「随包脚本白名单」行**（本文件不复述数字）。
 > **依据**：DSH 官方文档 `docs/cookbook/adding-a-tool.md`、`docs/tool-execution-pipeline.md`、`docs/subsystems/*.md`、`docs/capability-seams.md`（知识库副本见 `dsh-plugin-guide/references/official-docs/`；行号对快照 commit `d347e703…`）。
 > **当前状态（v18.76.0 对账）**：**C 组 9 项已启用 + 1 项仅配方（C-2）+ D2 workflow 配方已落地（可选）**：原生工具 + `executionMode` 声明 / `ctx.tools.guard()` 写保护 / `/lunheng-status` / 词预算门 / `tools/post-execute` 伦理脱敏自动挂载（命中标记经 `decision.additionalContexts` 送达，v18.76.0 · R1 修复） / `system-prompt/assemble` 钩子 / `examples/preset/agent.cordis.yml` preset 化（**C-9 `file-watcher:change`、C-10 `assistant/chunk`、C-12 `agent/request` 三条死监听器已移除**，见 §七）。**D2（Phase 内并行→`workflow`）配方已落地**（v18.71.0，`examples/workflow/phase1-retrieval.md`，**可选、不默认替换 subagent**，见 §三）。**未做（Backlog）**：**H8** `session-log` 投影 / **H9** `session-query-sqlite` / **H10** `web_profile`（主人 2026-09-30 裁定**不做**）；**H11** `goals` / `jobs`（仍禁接）。
@@ -324,7 +324,7 @@ return { gate: 'T2.5', pass: gatePass, literature: lit, data: dat, cases: cas }
     # strong / audit 两行同构：换 id、toolName 与 LUNHENG_* 前缀
 ```
 
-> ✅ **文件名（v19.0.0 结案）**：官方正文只写「preset cordis.yml」（`capability-seams.md:507`）。**实测已定 = `agent.cordis.yml`**：`@deepseek-ai/dsh-agent-presets` 包的 `discovery.js` 有 `COMPOSITION_FILE = 'agent.cordis.yml'`，缺它的目录「still occupies the id」（占了 id 却加载不了）。预设根由同包的 `roots: PresetRoot[]` + `default` 决定（`config-catalog.md:123-157`）——**本包不自动注册预设根**，请把 `examples/preset/` 放进/软链到你的预设根。
+> ✅ **形态（v19.27.24 更正）**：DSH 0.2.2 线起目录式 preset 已被移除（`$DSH_HOME/.agent-presets/<id>/` 不再被读取，官方原文「Nothing reads that directory any more」）；v19.0.0 依据的 `discovery.js` / `COMPOSITION_FILE` 在 rc.5 已无此包。现行契约为 bundle patch 里一行 `name: '@deepseek-ai/dsh-agent-preset'` 的声明行；`examples/preset/` 已改写为可安装 bundle（`package.template.json` + 声明行 patch），用 `install_bundle` 装，**不再**放进/软链到 preset 根。
 > ⚠️ **`!!js` 在 preset 平面**：**许可面已证**——preset 经 `Include` 挂载（`dsh-agent-presets` 包的 `mount.js` 有 `class PresetTree extends Include`），嵌套行的 `!!js` 在该行自己的 fiber 惰性求值；且**官方自带 preset 正在用**（其标准预设写着 `!!js process.platform === 'win32'`）。**本机「运行时确实求值」仍未做对照实验**（`--dump-config` 只打印声明行）——退路是**不写 `agentOptions`**，改为会话内用 `list_subagent_models` + per-call 选模型（这正是开 `modelSelectionSettings` 的目的）。
 > ⚠️ **服务行需要 `isolate` realm**（`architecture.md:131`）；本包插入的是 **tool 行不是 service 行**，按现有语义不需要；若宿主要求，按提示加。
 

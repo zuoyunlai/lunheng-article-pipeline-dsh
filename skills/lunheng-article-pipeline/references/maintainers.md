@@ -1,6 +1,6 @@
 # 维护者手册（maintainers.md）
 
-> 版本：v19.27.23｜**读者**：维护者/主人。**本文件不进任何运行期读清单**（角色/主控不读）；它承接 v18.8.0 文档瘦身从 SKILL.md 迁出的维护者向元信息（rank 考证 / guard 缺口 / 更正史）。改本文件不受「同一事实多处漂移」约束——运行期事实仍以 SKILL.md 为唯一真源，此处是背景与考证。
+> 版本：v19.27.24｜**读者**：维护者/主人。**本文件不进任何运行期读清单**（角色/主控不读）；它承接 v18.8.0 文档瘦身从 SKILL.md 迁出的维护者向元信息（rank 考证 / guard 缺口 / 更正史）。改本文件不受「同一事实多处漂移」约束——运行期事实仍以 SKILL.md 为唯一真源，此处是背景与考证。
 
 ## 一、技能来源 rank 考证（v18.0.0 对齐官方；v18.0.5 修两处官方事实）
 
@@ -71,7 +71,7 @@
 | 仓库级路径 | 是什么 | 运行期替代 |
 |---|---|---|
 | `docs/token-optimization-plan.md` | token 量级实测分布表 | 「量级判断非承诺」——主控只报量级，不报承诺值 |
-| `examples/preset/`（`preset.yml` + `README.md`） | 分档预设安装配方 | `LUNHENG_TIERING=on` 决定三档工具是否装载；派发时按角色选工具 |
+| `examples/preset/`（`package.template.json` + `agent.cordis.yml` + `README.md`） | 分档 preset **bundle**（v19.27.24 起；旧目录式 preset 已被 DSH 0.2.2 线移除） | `LUNHENG_TIERING=on` 决定三档工具是否装载；派发时按角色选工具 |
 | `docs/troubleshooting.md` §8 | 退出码语义表 | 各脚本**头注释**（真源）+ `repo-hygiene-check` 的 `EXIT_CONTRACT` |
 | `docs/introduction.md` 等用户文档 | 人类入口 | 无需运行期替代（角色不读） |
 | 根 `scripts/`（`repo-hygiene-check` / `plugin-surface-check` / `link-check` / `pack-smoke`） | 仓库门 | 运行期不调用；改动后由维护者跑 |

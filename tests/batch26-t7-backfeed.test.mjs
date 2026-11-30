@@ -127,33 +127,31 @@ test('batch26 · §四-16：两处派发话术模板都能检索到「同版本�
 
 function makeCordaxLikeCtx() {
   const listeners = Object.create(null)
+  const sections = []
   const ctx = {
     get: (n) => ({
       tools: { register: () => [], guard: () => undefined },
       commands: { register: () => () => {} },
       skills: { register: () => () => {} },
+      systemPrompt: { section: (definition) => { sections.push(definition); return () => {} } },
     })[n],
     on: (event, listener) => { (listeners[event] ??= []).push(listener); return () => {} },
     effect: (fn) => { const r = fn(); if (r && typeof r.then === 'function') r.catch(() => {}); return () => {} },
     logger: { info: () => {}, warn: () => {}, error: () => {} },
   }
-  return { ctx, listeners }
+  return { ctx, listeners, sections }
 }
 
 test('batch26 · §四-17：会话追加提示除版本号外给出「行为变更 N 条」与 CHANGELOG 锚点', async () => {
-  const { ctx, listeners } = makeCordaxLikeCtx()
+  const { ctx, sections } = makeCordaxLikeCtx()
   const mod = await import(pathToFileURL(join(ROOT, 'lib', 'index.js')).href)
-  mod.apply(ctx, { promptTail: 'always' })   // v19.27.21：本文件测的是**尾注内容**，不是注入门控——门控由 tests/prompt-tail-gate.test.mjs 覆盖
+  mod.apply(ctx, { promptTail: 'always' })   // 本文件测的是**尾注内容**，不是注入门控——门控由 tests/prompt-tail-gate.test.mjs 覆盖
   await new Promise((r) => setTimeout(r, 50))
 
-  const handlers = listeners['system-prompt/assemble'] || []
-  assert.ok(handlers.length >= 1, 'H4 监听器未注册')
-  const texts = []
-  for (const h of handlers) {
-    const r = await h({ sections: [], contexts: [], tools: [], variables: {} }, { agent: {} }, async (a) => a)
-    for (const s of (r && r.sections) || []) texts.push(String(s.text))
-  }
-  const tail = texts.filter((t) => t.includes('按需追加')).join('\n')
+  // v19.27.24（F-13）：H4 已改 ctx.systemPrompt.section()——文本由注册的 provider 产出。
+  const def = sections.find((s) => s.name === 'lunheng')
+  assert.ok(def, 'H4 section 未注册')
+  const tail = String(await def.text({ agent: {} }))
   assert.ok(tail, '追加提示段缺失（应含「论衡·按需追加」）')
 
   assert.ok(tail.includes('变更面'), '追加提示缺「变更面」行——版本号只说明「变了」，变更面才说明「该读什么」')

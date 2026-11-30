@@ -81,6 +81,38 @@ test('面板：默认开（v18.93.0）—— 缺省即开；\`panel: false\` 显
   assert.equal(sink.route, undefined, '显式关闭时不得注册路由')
 })
 
+test('面板：路由注册必须显式声明 auth: "anonymous"（v19.27.24 · F-11 前瞻兼容）', () => {
+  // 宿主 0.2.3 线起 `WebRoute` 新增 `auth?: WebAuthenticationRule`，缺省 **required**（由
+  //   `webserver/authorize` 裁决）——不带该字段的路由在那一版会变成不可读。本路由的访问控制
+  //   由自身「回环 Host 白名单 + 只 GET/HEAD + 只读已知工作区根」承担，故显式保持匿名可读；
+  //   rc.5 不认该字段（按结构化多余属性忽略），行为与旧版一致。
+  const sink = {}
+  registerPanel(mkCtx(tmp(), sink), { panel: true }, () => {})
+  assert.equal(sink.route?.auth, 'anonymous', '路由对象必须带 auth: "anonymous"（否则 0.2.3 线起面板不可读）')
+})
+
+test('面板：/plugin-info 不再读宿主 env / profile（v19.27.24 收窄读面）', () => {
+  // 旧实现把 `LUNHENG_*_PROVIDER/_MODEL`（process.env）与 profile 的 `cordis.patch.yml`
+  //   provider 登记表一并回吐给这条匿名只读路由。它属宿主进程环境、与「插件配置实况」无关，
+  //   故收窄为「版本对照 + Config 实况」两项；档位诊断改走 model-routing.mjs 只读复算。
+  const d = tmp()
+  try {
+    const sink = {}
+    const ctx = mkCtx(d, sink)
+    registerPanel(ctx, { panel: true }, () => {})
+    const info = body(call(ctx, '/lunheng-panel/plugin-info'))
+    assert.deepEqual(
+      Object.keys(info).sort(),
+      ['config', 'loadedVersion', 'onDiskVersion'],
+      `plugin-info 只允许回版本与 Config 实况，实得 ${Object.keys(info).join(' / ')}`,
+    )
+    for (const gone of ['tiers', 'providers', 'providersError', 'envWarnings']) {
+      assert.equal(info[gone], undefined, `${gone} 属宿主环境/profile 读面，v19.27.24 起不得回吐`)
+    }
+    assert.ok(info.config && typeof info.config === 'object', 'config 实况必须仍在（详情页的配置块数据源）')
+  } finally { rmSync(d, { recursive: true, force: true }) }
+})
+
 test('面板：开启后注册 prefix 路由，/ping /projects /snapshot 形状正确', () => {
   const d = tmp()
   try {

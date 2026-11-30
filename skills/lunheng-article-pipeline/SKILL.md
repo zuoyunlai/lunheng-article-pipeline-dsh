@@ -1,11 +1,11 @@
 ---
 name: "lunheng-article-pipeline"
-version: "19.27.23"
-description: "论衡 v19.27.23：DSH 原生多 Agent 深度长文流水线（学术论文/商业评论/行业分析/公众号）。9 个独立角色 T1-T9 + 主控；三角验证 + M 门 + G 审计 + 修订回环三环 + 期刊匹配 + auto_cite + 内嵌 13 个 /lunheng 斜杠命令。适用 ≥2000 字、证据可追溯的长文（4 人在环、数小时）；不适用 <2000 字短文、文学创作、理工科论文、营销软文、缺一手数据。"
+version: "19.27.24"
+description: "论衡 v19.27.24：DSH 原生多 Agent 深度长文流水线（学术论文/商业评论/行业分析/公众号）。9 个独立角色 T1-T9 + 主控；三角验证 + M 门 + G 审计 + 修订回环三环 + 期刊匹配 + auto_cite + 内嵌 13 个 /lunheng 斜杠命令。适用 ≥2000 字、证据可追溯的长文（4 人在环、数小时）；不适用 <2000 字短文、文学创作、理工科论文、营销软文、缺一手数据。"
 whenToUse: "「何时该用」与「何时不该用」的完整判据已并入 description（v18.0.5：官方目录只渲染 name + description，本字段对模型不可见，保留仅供工具链与维护者阅读）。"
 ---
 
-> 版本：v19.27.23（DSH bundle 插件）
+> 版本：v19.27.24（DSH bundle 插件）
 > **逐版明细与历史成因外移（CTX-1）**：本文件只留**现行口径**；逐版明细与成因在**仓库根 `CHANGELOG.md`** 同名版本段——该文件**不在随包目录内**（npm 发布物与纯技能目录部署都没有它），读不到就跳过，**不要当成断链**。
 > **v2.5.2-dsh.8 角色语义定案（主人指令）**：**9 个角色 T1-T9 各自独立、不可相互替代**——T8 终检不是「主控兼做的杂活」而是独立角色（有独立角色卡），只是执行者由主控担任（**主控 = T0 调度 + T8 终检执行双重身份**），不 spawn 子代理；**T9 审稿启用与否按 [`references/_shared/文类档案.md`](references/_shared/文类档案.md)**（`academic-cn/-hum/-case` 必选不可关、`lit-review` 可选、其余默认不选；v18.75.0 由旧「默认选中」改）。
 
@@ -91,7 +91,7 @@ whenToUse: "「何时该用」与「何时不该用」的完整判据已并入 d
 
 ## ⚡ 启动速查表
 
-- 版本：v19.27.23｜角色：T0 主控（= T8 终检执行者）＋ T1 文献 / T2 数据 / T3 案例 / T4 分析 / T5 写作 / T6 批判 / T7 审计 / T8 终检（主控亲执行）/ T9 审稿（启用按文类档案：`academic-cn/-hum/-case` 必选，其余默认不选）
+- 版本：v19.27.24｜角色：T0 主控（= T8 终检执行者）＋ T1 文献 / T2 数据 / T3 案例 / T4 分析 / T5 写作 / T6 批判 / T7 审计 / T8 终检（主控亲执行）/ T9 审稿（启用按文类档案：`academic-cn/-hum/-case` 必选，其余默认不选）
 - Phase：**主干 6 步 = S1 定题与授权 → S2 检索 → S3 分析与大纲 → S4 写作与批判 → S5 审计与终检 → S6 交付**（**主干 + 挂件两层模型**）；挂件（`挂件@S` 声明触发条件/产物/豁免）：查池@S1 → 补检索@S2 → 大纲人闸@S3 → 洞察人闸@S4 → 批判@S4 → 修订回环@S5 → 配图@S5 → G14 终闸@S5 → 审稿@S5。**兼容别名（至少保留一个 major 版本，旧编号不改写）**：0→0.5 查池→1→1.5 补检索→2→2.5 大纲→3→3.5 洞察→3.6 批判→4→4.2 修订→4.5 配图→4.6 G14→4.7 审稿→5。
   > **兼容别名说明**：上行的旧小数编号是**纯别名**——`agents-log.md` / `status.md` / 闸门记录里的旧编号**不改写**；新文档与 `todo_write` 排程用 S1-S6；流水线全景（pipeline-readme）仍是各阶段的详述真源（保留旧编号）。
   > **本行的权威性**：本行是主控排 `todo_write` 的**唯一 Phase 真源**；机检规则 **㉔** 断言「流水线全景出现的 Phase 编号 ⊆ 本行」（上行的别名数字链承担旧编号的白名单职责）。
@@ -120,7 +120,7 @@ whenToUse: "「何时该用」与「何时不该用」的完整判据已并入 d
 - **H1 并发**：子代理可并发调工具（读面无冲突）；唯一写面是 `lunheng_m_gate` 的 `report`（限工作区/临时目录 + 原子写＝最后写者胜）——**同一项目不要并发跑两次带 `report` 的 M 门**。
 - **H2 自动脱敏**：材料类工具结果自动过 `lunheng_ethics_sanitize`（basic），命中摘要以**一行标记**进下一轮；**降低泄露面，不构成合规保证**（字段投影与写面契约见真源 §H2）。
 - **H4 prompt 追加**：system-prompt 只追加论衡提示段，不改 dsh 默认内容。
-- **H6 三档路由（preset）**：档位由 `examples/preset/agent.cordis.yml` 的 `agentOptions`（**加载期** `!!js` 求值）读 `LUNHENG_*_PROVIDER` / `LUNHENG_*_MODEL`——**改 env 后必须重载插件行**；三档行与包根 patch 逐字同源（`tests/scripts/cordis-patch.test.mjs` 对账）。Backlog：H8-H11 见真源。
+- **H6 三档路由（preset）**：档位由 `examples/preset/agent.cordis.yml` 的 `agentOptions`（**加载期** `!!js` 求值）读 `LUNHENG_*_PROVIDER` / `LUNHENG_*_MODEL`——**改 env 后必须重载插件行**；三档行与包根 patch 逐字同源（`tests/scripts/cordis-patch.test.mjs` 对账）。**v19.27.24 起该目录是 bundle**（`package.template.json` + `@deepseek-ai/dsh-agent-preset` 声明行，用 `install_bundle` 安装），旧目录式 preset 已被 DSH 0.2.2 线移除。Backlog：H8-H11 见真源。
 
 ## 何时使用 + 字数分层
 

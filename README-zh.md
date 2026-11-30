@@ -18,11 +18,11 @@
 
 </div>
 
-> 版本：v19.27.23（DSH bundle：package.json + cordis.patch.yml + lib/index.js）
+> 版本：v19.27.24（DSH bundle：package.json + cordis.patch.yml + lib/index.js）
 
 > **装前必读**：面板（v18.93.0 起默认开）、机制写保护、脱敏均**默认开启**；详见 `SECURITY.md`。
 
-> 一个 DeepSeek Harness（DSH）bundle 插件，注册**两个按需加载的 agent 技能**：`lunheng-article-pipeline`（9 角色主流水线）与 `lunheng-commands`（薄壳包装 13 个 `/lunheng-*` 斜杠命令：draft / resume / cite / audit / journal / ppt / history / rollback / status / stats / gate / abort / help；**不引入新角色、不引入新 M 门**，详见 `skills/lunheng-commands/SKILL.md`）。主技能把深度长文的生产——学术论文、行业分析、商业评论、公众号深文——变成**带人在环节点的 9 角色流水线**。
+> 一个 DeepSeek Harness（DSH）bundle 插件，注册**两个按需加载的 agent 技能**：`lunheng-article-pipeline`（9 角色主流水线）与 `lunheng-commands`（薄壳包装 13 个 `/lunheng -X` 口令（**2 条宿主命令**（status / stats）+ 11 条技能侧口令：draft / resume / cite / audit / journal / ppt / history / rollback / gate / abort / help）；**不引入新角色、不引入新 M 门**，详见 `skills/lunheng-commands/SKILL.md`）。主技能把深度长文的生产——学术论文、行业分析、商业评论、公众号深文——变成**带人在环节点的 9 角色流水线**。
 
 ## What this is
 
@@ -100,7 +100,7 @@ lunheng-article-pipeline/                 # 包即仓库
 │   ├── README.md             # 技能级说明（中文）
 │   ├── references/           # 9 张角色卡、模板、共享闸门算法、期刊数据库
 │   └── scripts/              # 零依赖 .mjs 机械校验脚本（数量真源 = 技能白名单行）
-├── skills/lunheng-commands/   # 伴随技能：13 个 /lunheng-* 斜杠命令（draft / resume / cite / audit / journal / ppt / history / rollback / status / stats / gate / abort / help）
+├── skills/lunheng-commands/   # 伴随技能：13 个 /lunheng -X 口令（2 条宿主命令 + 11 条技能侧口令）
 │   ├── SKILL.md              # 命令入口（命令清单、派发模型）
 │   ├── README.md             # 命令级说明
 │   ├── scripts/              # 命令处理器（如 lunheng-stats.mjs）
@@ -108,7 +108,7 @@ lunheng-article-pipeline/                 # 包即仓库
 ├── scripts/                  # 仓库门：打包面 + 机械卫生 + 打包产物冒烟
 ├── tests/                    # node --test 回归（脚本 + 插件入口冒烟）
 ├── docs/                     # 安装 / 使用 / 架构 / FAQ / 排障
-├── examples/preset/          # 分档说明与安装指南
+├── examples/preset/          # 分档 preset bundle（可选安装）
 ├── README.md                 # 英文源版
 ├── README-zh.md README-es.md README-pt.md README-hi.md
 ├── SECURITY.md CHANGELOG.md CONTRIBUTING.md LICENSE
@@ -137,7 +137,7 @@ patch 层做两件事：**插入一行本包自注册行**（`- id: lunheng-arti
 **只推 tag 发布，禁止本地 `npm publish`**（本地直发会绕过 CI 四道门与 OIDC 来源证明，且 npm 版本不可覆盖）。
 
 ```sh
-git tag v19.27.23 && git push origin v19.27.23   # 一次只推 1 个 tag（GitHub：单次 push >3 个 tag 不触发任何 workflow）
+git tag v19.27.24 && git push origin v19.27.24   # 一次只推 1 个 tag（GitHub：单次 push >3 个 tag 不触发任何 workflow）
 # publish.yml 依次跑：门 1 一致性 → 门 2 打包面 → 门 3 机械卫生 → 门 4 打包产物冒烟 → 脚本回归测试
 #   → tag/版本一致校验 → 幂等守卫 → OIDC 发布 --provenance --tag dsh → 发布后审计
 ```

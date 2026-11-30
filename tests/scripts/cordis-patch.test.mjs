@@ -37,21 +37,50 @@ test('cordis.patch.yml：三档 agentOptions 表达式形态正确（未设=unde
   }
 })
 
-// v19.0.0（§4.1 preset 层升格）：示例目录自本版起是**真 preset 目录**。三条 `disabled` / 三条
-//   `agentOptions` 与包根 patch 的**同源比对**由 `tests/batch22-structural-v18-80-1.test.mjs` 第3批①
-//   承担（v18.80.1 起就在钉，且它还做行为求值）——**同一事实不设两道门**，本用例只补该处没有的三条：
-//   ① 组合文件名必须是官方契约名（`COMPOSITION_FILE = 'agent.cordis.yml'`），否则目录「占着 id 却加载不了」；
-//   ② 不得复活 `agent-tiered/` 双份（一处事实两处文件 = 下一个漂移源）；
-//   ③ 头注释必须写明「为什么叫这个名字」与「preset 不携带技能」这一决定（防后人改回去）。
-test('agent.cordis.yml（v19.0.0 §4.1）：preset 组合文件名与头注释契约', () => {
-  const presetPath = join(ROOT, 'examples', 'preset', 'agent.cordis.yml')
-  assert.ok(existsSync(presetPath), 'preset 组合文件必须叫 agent.cordis.yml（官方 COMPOSITION_FILE 契约名）')
+// v19.27.24（反哺 2026-11-30 F-16）：`examples/preset/` 从「目录式 preset」改为**可安装的 bundle**。
+//   病灶：DSH 0.2.2 线起目录式发现被移除（`$DSH_HOME/.agent-presets/<id>/` 不再被读取，
+//   官方原文「Nothing reads that directory any more」），而本目录旧头注释仍宣称自己是合法 preset
+//   目录 → 用户照 README 复制/软链后**什么都没发生且无诊断**。
+//   现行契约：bundle patch 里一行 `name: '@deepseek-ai/dsh-agent-preset'` 的声明行，
+//   `config: { id, plugins, name?, description?, order? }`；本目录的 `package.json` 用
+//   `dsh.bundle.patch` 指向 `./agent.cordis.yml`。
+//   本用例钉三点：① bundle 声明指向的文件存在；② 声明行字段完整（id/plugins）；
+//   ③ `plugins` 下正是三档工具行，且头注释写明「不携带技能」这一决定。
+test('examples/preset/（v19.27.24）：bundle 声明 + dsh-agent-preset 声明行契约', () => {
+  const dir = join(ROOT, 'examples', 'preset')
+  // 随包发布不能带嵌套 package.json（pack-smoke 的发布面污染门），故清单以 template 命名，
+  // 安装时由用户复制目录并改名（见该目录 README）。
+  const manifestPath = join(dir, 'package.template.json')
+  assert.ok(existsSync(manifestPath), 'examples/preset/ 必须带 package.template.json（安装时改名为 package.json）')
+
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  assert.equal(manifest.dsh?.bundle?.patch, './agent.cordis.yml', '清单必须声明 dsh.bundle.patch → ./agent.cordis.yml')
+
+  const patchPath = join(dir, 'agent.cordis.yml')
+  assert.ok(existsSync(patchPath), 'patch 文件必须存在')
+  const patch = readFileSync(patchPath, 'utf8')
+
+  // 声明行：name 必须是官方 preset 包，config 必须带 id 与 plugins
+  assert.match(patch, /name:\s*'@deepseek-ai\/dsh-agent-preset'/, '必须插一行 @deepseek-ai/dsh-agent-preset 声明行（现行 preset 契约）')
+  assert.match(patch, /^\s+id:\s*lunheng-tiered\s*$/m, '声明 config.id 必须是 lunheng-tiered')
+  assert.match(patch, /^\s+plugins:\s*$/m, '声明 config 必须带 plugins 列表')
+
+  // 三档工具行在 plugins 下（toolName 逐档唯一）
+  for (const name of ['subagent_retrieval', 'subagent_strong', 'subagent_audit']) {
+    assert.ok(patch.includes(`toolName: ${name}`), `plugins 必须包含 ${name}`)
+  }
+
+  // 头注释必须写明「不携带技能」这一决定（含 rank 250 vs 300 的静默冲突理由）
+  assert.match(patch, /不携带技能/, '头注释必须写明「preset 不携带技能」这一决定（含 rank 250 vs 300 的静默冲突理由）')
+
+  // 旧机制不得复活：目录式 preset 的 `agent-tiered/` 子目录与「复制到 preset 根」的说法都不得再出现
   assert.ok(
-    !existsSync(join(ROOT, 'examples', 'preset', 'agent-tiered')),
+    !existsSync(join(dir, 'agent-tiered')),
     'v18.61.0 的 agent-tiered/ 目录已并入 agent.cordis.yml——不得复活成双份',
   )
-  const preset = readFileSync(presetPath, 'utf8')
-  assert.ok(preset.includes('COMPOSITION_FILE'), '头注释必须写明它为何叫这个名字（防后人改名回 agent-tiered）')
-  assert.match(preset, /不携带技能/, '头注释必须写明「preset 不携带技能」这一决定（含 rank 250 vs 300 的静默冲突理由）')
+  const readme = readFileSync(join(dir, 'README.md'), 'utf8')
+  assert.match(readme, /install_bundle/, 'README 必须给出 bundle 安装方式（install_bundle）')
+  assert.match(readme, /agent-presets/, 'README 必须点名已废弃的目录式路径（`~/.dsh/.agent-presets/`），否则用户会照旧机制操作')
+  assert.equal(manifest.name, 'lunheng-preset-tiered', '清单名必须是稳定的 bundle 名（安装后按它出现在 bundle 列表）')
 })
 

@@ -47,8 +47,17 @@ test('解析：正确提取事件名 + 形参个数', () => {
 test('真实 lib/index.js：门对当前实现判 0 错误（回归基线 · v18.76.0）', () => {
   const { regs, errors } = reconcileHostContract(REAL_SRC)
   assert.deepEqual(errors, [], `当前 lib/index.js 应通过宿主契约门：${errors.join(' | ')}`)
-  // v18.76.0：H7 `agent/request` 监听器已按 v18.75.1 全量架构审计 R2 移除 → 本仓当前应注册 2 个监听器（H2 + H4）。
-  assert.equal(regs.length, 2, `当前应注册 2 个监听器（H2 + H4）；如本仓再次添加 H7，需同步在 host-contract 表里保留其行：${regs.map((r) => r.event).join(', ')}`)
+  // v19.27.24（反哺 2026-11-30 F-13）：H4 已由 `system-prompt/assemble` waterfall 改为
+  //   `ctx.systemPrompt.section()` 注册 → 本仓当前只注册 1 个监听器（H2），且不得再注册
+  //   `system-prompt/assemble`（否则尾注会重复注入）。契约表仍保留该事件行：它是**宿主事实**，
+  //   供 host-contract-probe 持续守宿主派发形态，不代表本仓注册。
+  assert.equal(regs.length, 1, `当前应注册 1 个监听器（H2）；H4 已改 section 注册：${regs.map((r) => r.event).join(', ')}`)
+  assert.equal(regs[0].event, 'tools/post-execute', '唯一监听器必须是 H2（tools/post-execute）')
+  assert.equal(
+    regs.filter((r) => r.event === 'system-prompt/assemble').length,
+    0,
+    'H4 已改 ctx.systemPrompt.section()——不得再注册 assemble 监听器',
+  )
 })
 
 test('契约表 v18.76.0 完备性：每条都带 `since`（semver）与 `host`（非空），`agent/request` 还带 `payloadKeys`', () => {

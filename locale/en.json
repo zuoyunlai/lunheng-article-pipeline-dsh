@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Lunheng article pipeline",
+    "description": "Runs a nine-role long-form pipeline with human checkpoints, mechanical gates, and an evidence bundle."
+  }
+}

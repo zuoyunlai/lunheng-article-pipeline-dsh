@@ -18,9 +18,9 @@
 
 </div>
 
-> 版本：v19.27.23（DSH bundle：package.json + cordis.patch.yml + lib/index.js）
+> 版本：v19.27.24（DSH bundle：package.json + cordis.patch.yml + lib/index.js）
 
-> Un bundle de DeepSeek Harness (DSH) que registra **dos skills de agente bajo demanda**: `lunheng-article-pipeline` (la pipeline principal de 9 roles) y `lunheng-commands` (un envoltorio fino que expone 13 comandos de barra `/lunheng-*`: draft / resume / cite / audit / journal / ppt / history / rollback / status / stats / gate / abort / help; **sin rol nuevo y sin ítem nuevo de la puerta M**; véase `skills/lunheng-commands/SKILL.md`). La skill principal convierte la producción de textos largos —artículos académicos, análisis sectorial, comentario económico y artículos extensos— en una **pipeline de 9 roles con intervención humana**.
+> Un bundle de DeepSeek Harness (DSH) que registra **dos skills de agente bajo demanda**: `lunheng-article-pipeline` (la pipeline principal de 9 roles) y `lunheng-commands` (un envoltorio fino que expone 13 atajos `/lunheng -X` (2 comandos del host (status / stats) + 11 atajos del skill): draft / resume / cite / audit / journal / ppt / history / rollback / status / stats / gate / abort / help; **sin rol nuevo y sin ítem nuevo de la puerta M**; véase `skills/lunheng-commands/SKILL.md`). La skill principal convierte la producción de textos largos —artículos académicos, análisis sectorial, comentario económico y artículos extensos— en una **pipeline de 9 roles con intervención humana**.
 
 ## What this is
 
@@ -96,7 +96,7 @@ lunheng-article-pipeline/                 # el paquete es el repositorio
 │   ├── README.md             # readme de la skill (chino)
 │   ├── references/           # 9 fichas de rol, plantillas, algoritmos de puerta, base de revistas
 │   └── scripts/              # scripts .mjs de verificación sin dependencias (recuento: véase la línea de lista blanca de la skill)
-├── skills/lunheng-commands/   # skill acompañante: 13 comandos de barra /lunheng-* (draft / resume / cite / audit / journal / ppt / history / rollback / status / stats / gate / abort / help)
+├── skills/lunheng-commands/   # skill acompañante: 13 atajos /lunheng -X (2 comandos del host + 11 atajos del skill) (draft / resume / cite / audit / journal / ppt / history / rollback / status / stats / gate / abort / help)
 │   ├── SKILL.md              # entrada de comandos (lista de comandos, modelo de despacho)
 │   ├── README.md             # readme a nivel de comandos
 │   ├── scripts/              # manejadores de comandos (p. ej. lunheng-stats.mjs)
@@ -104,7 +104,7 @@ lunheng-article-pipeline/                 # el paquete es el repositorio
 ├── scripts/                  # puertas del repositorio: superficie de empaquetado + higiene + humo del paquete
 ├── tests/                    # suites node --test (scripts + humo de la entrada)
 ├── docs/                     # instalación, uso, arquitectura, faq, resolución de problemas
-├── examples/preset/          # notas de niveles de modelo y guía de instalación
+├── examples/preset/          # bundle de preset por niveles (instalación opcional)
 ├── README.md                 # fuente en inglés
 ├── README-zh.md README-es.md README-pt.md README-hi.md
 ├── SECURITY.md CHANGELOG.md CONTRIBUTING.md LICENSE
@@ -133,7 +133,7 @@ La capa patch hace dos cosas: **inserta una fila para este paquete** (`- id: lun
 Las versiones se publican **solo por tag**; `npm publish` local está prohibido (evita las puertas de CI y la procedencia OIDC, y una versión npm nunca se puede sobrescribir).
 
 ```sh
-git tag v19.27.23 && git push origin v19.27.23   # un tag por push (GitHub: >3 tags en un push no dispara workflow)
+git tag v19.27.24 && git push origin v19.27.24   # un tag por push (GitHub: >3 tags en un push no dispara workflow)
 # publish.yml ejecuta: puerta 1 consistencia → puerta 2 empaquetado → puerta 3 higiene → puerta 4 humo del paquete → tests
 #   → tag/versión iguales → guarda de idempotencia → OIDC publish --provenance --tag dsh → auditoría posterior
 ```

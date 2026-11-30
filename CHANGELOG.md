@@ -2,6 +2,26 @@
 
 本文件记录 DSH bundle（lunheng-article-pipeline）的版本历史。DSH 版独立维护、独立版本线：**v17.0.0 起版本号 = 纯语义化版本，迭代号进 major**（`2.5.2-dsh.17` → `17.0.0` → `18.0.0`；历史 `-dsh.N` 段见下）。方案变更理由与映射见 `## 17.0.0` 段。
 
+## 19.27.24 — 2026-11-30
+
+<!-- 行为变更 7 条 | 锚点 = CHANGELOG.md § 19.27.24（DSH 接缝契合度修订批：提示段改 section / 子进程 env 白名单 / 工具超时声明 / 面板读面收窄 / 诊断落点 / uncovered 字段 / 打包声明面） -->
+
+> **主题**：DSH 接缝契合度修订批（第三方审计 27 条 + 本轮新增 2 条，报告 = `audits/反哺报告-2026-11-30-DSH接缝契合度核实与修订-v1.md`）。**一句话**：把「自造机制」换回宿主原生接缝，把「声明落后于实现」的几处补齐；不改 agent-loop、不新增会话事件、不动版本号以外的发布面。
+
+- **① H4 提示段改 `ctx.systemPrompt.section()`**（F-13）：从 `system-prompt/assemble` waterfall 改为官方映射表指定的 section 注册（name `lunheng`、order 10300、`interpolate:false`）。顺带消灭两条旧隐患：某作用域注册 `complete` section 时宿主会整段丢弃 waterfall 的 sections（旧追加会**静默消失**）；旧实现必须自己处理 `next()` 返回 undefined 的兜底（曾抹掉含模型选择的 contexts/variables）。`promptTail` 的 `auto/always/never` 门控原样移进 text provider（空串 = 不注入）。
+- **② 子进程环境改为白名单**（F-14）：`lib/tools.js` / `lib/commands.js` 的 `spawn` 此前**不传 `env`**，随包脚本继承宿主全量环境（含 API key）。新增 `lib/script-env.mjs`：只透传「跑 node 脚本所必需」的白名单键 + `LUNHENG_*` 部署开关 + 显式 extra；凭据类变量不再进入子进程。
+- **③ 三个脚本型工具声明 `timeoutMs`**（F-15）：`lunheng_m_gate` / `lunheng_char_count` / `lunheng_handoff_check` 声明协作式超时预算，宿主 `guard/timeout-policy` 据此产出可路由的 `TOOL_TIMEOUT`；本地定时器保留为「未装该策略」时的兜底。`lunheng_ethics_sanitize` 是同步纯函数，**不声明**（声明等于承诺一个做不到的取消）。
+- **④ `/plugin-info` 收窄为 Config + 版本**（F-11 追加批）：不再读 `process.env` 的 `LUNHENG_*_PROVIDER/_MODEL`、不再解析 profile 的 `cordis.patch.yml` provider 表；只回 `{loadedVersion, onDiskVersion, config}`。档位/模型路由诊断改走 `node scripts/model-routing.mjs` 只读复算。路由本身保留（详情页数据面）。
+- **⑤ 诊断状态落点收进 `<DSH_HOME>/lunheng-panel/status.json`**（F-21）：旧实现写 `$DSH_HOME` **根**，与宿主及其他插件共用命名空间；tmpdir 落点保持历史文件名不变。
+- **⑥ `lunheng_ethics_sanitize` 返回 `uncovered`**（F-22）：该字段 v19.27.21 就进了 `output.schema` 与 H2 标记，却被 execute 的返回对象漏掉——模型面被承诺了一个永不出现的字段。现有门只验「返回 ⊆ schema」，方向反过来查不出来，本批补上真实取值。
+- **⑦ 打包与展示声明面**（F-17/F-18/F-19）：`package.json` 新增 `engines.dsh = ">=0.2.2-rc.5 <0.3.0"`（有它时宿主只按它判门禁，忽略 peers）；新增 `locale/en.json` + `locale/zh.json` 的 `meta.title/description` 并进 `exports`/`files`（插件卡片不再显示包名 + 348 字符长墙）；`dsh.client` 去掉 `immediately: true`（212 KB 面板 bundle 不再进 stage-one 预取）。
+
+- **preset 示例改为可安装 bundle**（F-16）：`examples/preset/` 旧注释宣称「复制到 preset 根即可」，而 DSH 0.2.2 线起目录式 preset 发现已被移除（官方原文「Nothing reads that directory any more」）。现改为 `package.template.json`（`dsh.bundle.patch → ./agent.cordis.yml`）+ 一行 `@deepseek-ai/dsh-agent-preset` 声明行 + 安装说明；`preset.yml` 退化为「DSH 不读」的人读参考。随包不能带嵌套 `package.json`（打包门禁止），故清单以 template 命名、安装时复制改名。
+- **五语 README 命令口径**（F-20）：把「13 个 `/lunheng-*` 斜杠命令」改成「**2 条宿主命令**（status / stats）+ 11 条技能侧口令」——原写法会让读者以为 13 条都是 `ctx.commands` 注册。
+- **微缺陷与测试卫生**（F-23/24/25/26/27/28）：`hookMaxTotalChars` 兜底值改为引用默认值常量；注释计数 11→13；`makeReporter` 改 `ctx.get('logger')`；`guard-config` 测试的 `DSH_HOME` 改系统临时目录（旧写法把诊断文件写进随包树，被发布门判「发布物含本机绝对路径」）；面板注册位置注释更正；`local-path-scan` 登记本批反哺报告。
+
+**验证**：全量回归 **1468/1468 通过**（runner 计 1470 例 = 1468 通过 + 2 个带理由跳过，0 失败；`skipped ≠ 通过`）；门 1-4 均 exit 0（一致性 93 个 `.md` + `cordis.patch.yml`/`examples` 0 漂移 / 打包面 `STRICT_WARN=1` 11 项通过 0 失败 / 卫生门全绿 / `pack-smoke` 发布物 220 文件可装载）；`plugin_doctor(host=true)` 23 PASS / 3 WARN（WARN 已逐条定性为工具基线噪声，见报告 §8.7）。**未做并留档**：`panelDataSource` 开关与 F-12 迁移（决策记录见报告 §8.10）。
+
 ## 19.27.23 — 2026-11-27
 
 <!-- 行为变更 1 条 | 锚点 = CHANGELOG.md § 19.27.23（开工台窄窗排版：标题栏回到严格一行，中段可伸缩） -->

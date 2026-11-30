@@ -14,7 +14,8 @@
 // 本文件不导出内部函数，而是**真跑一次入口**拿到 guard 与 reporter——测的就是发布物本身的行为。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'   // v19.6.1（审计 F-1）：登记对账用例要读 lib/tools.js 源码派生根工具参数面
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs'   // v19.6.1（审计 F-1）：登记对账用例要读 lib/tools.js 源码派生根工具参数面；v19.27.24：DSH_HOME 用系统临时目录（测试不得写入随包树）
+import { tmpdir } from 'node:os'
 import { dirname, join, resolve, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { settle, withEnv } from './_fixtures.mjs'   // v18.16.0（F-1 反哺 · 共享 settle）；v18.18.0（F-6 · withEnv）
@@ -149,7 +150,11 @@ test('B-6 后半：同名技能的其它落点（rank 100/200/400）也要保护
   }
   // rank 400/500 由 env 指定；设了就必须生效
   const prev = process.env.DSH_HOME
-  process.env.DSH_HOME = join(ws, 'fake-dsh-home')
+  // v19.27.24（反哺 F-26）：旧实现把 DSH_HOME 指到 **会话工作区** 下（<pkg>/skills/lunheng-article-pipeline/fake-dsh-home），
+  //   而入口的 writePanelStatus 会往 $DSH_HOME/lunheng-panel/status.json 写诊断 → 测试把本机绝对路径
+  //   写进了随包树，被发布门判为「发布物含本机绝对路径」。改为系统临时目录，跑完即删。
+  const fakeHome = mkdtempSync(join(tmpdir(), 'lunheng-fake-dsh-home-'))
+  process.env.DSH_HOME = fakeHome
   try {
     const { guards: g2 } = await runApply()
     assert.ok(await g2[0](exec('write', { file_path: join(process.env.DSH_HOME, 'skills', 'lunheng-article-pipeline', 'SKILL.md') }, ws)),
@@ -157,6 +162,7 @@ test('B-6 后半：同名技能的其它落点（rank 100/200/400）也要保护
   } finally {
     if (prev === undefined) delete process.env.DSH_HOME
     else process.env.DSH_HOME = prev
+    rmSync(fakeHome, { recursive: true, force: true })
   }
 })
 

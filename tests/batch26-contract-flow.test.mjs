@@ -94,29 +94,30 @@ test('⑯ 两份派发话术都可检索到「同版本不得改写 · 修订必
 // ── ⑰ 变更面提示（行为变更条数 + CHANGELOG 锚点）────────────────────────────────────────
 function makeCordaxLikeCtx() {
   const listeners = Object.create(null)
+  const sections = []
   const ctx = {
     get: (n) => ({
       tools: { register: () => [], guard: () => undefined },
       commands: { register: () => () => {} },
       skills: { register: () => () => {} },
+      systemPrompt: { section: (definition) => { sections.push(definition); return () => {} } },
     })[n],
     on: (event, listener) => { (listeners[event] ??= []).push(listener); return () => {} },
     effect: (fn) => { const r = fn(); if (typeof r === 'function') return r; return () => {} },
     logger: { info: () => {}, warn: () => {}, error: () => {} },
   }
-  return { ctx, listeners }
+  return { ctx, listeners, sections }
 }
 
 async function promptTail() {
-  const { ctx, listeners } = makeCordaxLikeCtx()
+  const { ctx, sections } = makeCordaxLikeCtx()
   const mod = await import(pathToFileURL(join(ROOT, 'lib', 'index.js')).href)
-  mod.apply(ctx, { promptTail: 'always' })   // v19.27.21：本文件测的是**尾注内容**，不是注入门控——门控由 tests/prompt-tail-gate.test.mjs 覆盖
+  mod.apply(ctx, { promptTail: 'always' })   // 本文件测的是**尾注内容**，不是注入门控——门控由 tests/prompt-tail-gate.test.mjs 覆盖
   await new Promise((r) => setTimeout(r, 50))
-  const handlers = listeners['system-prompt/assemble'] || []
-  assert.ok(handlers.length >= 1, 'H4 监听器未注册')
-  const assembly = { sections: [], contexts: [], tools: [], variables: {} }
-  const out = await handlers[0](assembly, {}, async () => assembly)
-  return out.sections.map((s) => s.text).join('\n')
+  // v19.27.24（F-13）：H4 已改 ctx.systemPrompt.section()——取注册的 text provider 直接产文本。
+  const def = sections.find((s) => s.name === 'lunheng')
+  assert.ok(def, 'H4 section 未注册')
+  return String(await def.text({ agent: {} }))
 }
 
 test('⑰ 追加提示含「行为变更 N 条」与 CHANGELOG 锚点（且与 CHANGELOG 机读行一致）', async () => {
