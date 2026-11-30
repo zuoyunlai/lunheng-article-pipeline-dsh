@@ -14,7 +14,7 @@
 - **④ `/plugin-info` 收窄为 Config + 版本**（F-11 追加批）：不再读 `process.env` 的 `LUNHENG_*_PROVIDER/_MODEL`、不再解析 profile 的 `cordis.patch.yml` provider 表；只回 `{loadedVersion, onDiskVersion, config}`。档位/模型路由诊断改走 `node scripts/model-routing.mjs` 只读复算。路由本身保留（详情页数据面）。
 - **⑤ 诊断状态落点收进 `<DSH_HOME>/lunheng-panel/status.json`**（F-21）：旧实现写 `$DSH_HOME` **根**，与宿主及其他插件共用命名空间；tmpdir 落点保持历史文件名不变。
 - **⑥ `lunheng_ethics_sanitize` 返回 `uncovered`**（F-22）：该字段 v19.27.21 就进了 `output.schema` 与 H2 标记，却被 execute 的返回对象漏掉——模型面被承诺了一个永不出现的字段。现有门只验「返回 ⊆ schema」，方向反过来查不出来，本批补上真实取值。
-- **⑦ 打包与展示声明面**（F-17/F-18/F-19）：`package.json` 新增 `engines.dsh = ">=0.2.2-rc.5 <0.3.0"`（有它时宿主只按它判门禁，忽略 peers）；新增 `locale/en.json` + `locale/zh.json` 的 `meta.title/description` 并进 `exports`/`files`（插件卡片不再显示包名 + 348 字符长墙）；`dsh.client` 去掉 `immediately: true`（212 KB 面板 bundle 不再进 stage-one 预取）。
+- **⑦ 打包与展示声明面**（F-17/F-18/F-19）：`package.json` 新增 `engines.dsh = ">=0.1.2-rc.1 <0.3.0"`（**与 peer 同走廊、刻意不窄化**：有它时宿主只按它判门禁、忽略 peers；本仓对旧宿主的可用性靠 CI 的 `install-smoke` 0.1.7/0.2.1 两 leg 与运行期探测，窄化会把实际可用的旧宿主假拒绝，见 `docs/installation.md` §宿主要求）；新增 `locale/en.json` + `locale/zh.json` 的 `meta.title/description` 并进 `exports`/`files`（插件卡片不再显示包名 + 348 字符长墙）；`dsh.client` 去掉 `immediately: true`（212 KB 面板 bundle 不再进 stage-one 预取）。
 
 - **preset 示例改为可安装 bundle**（F-16）：`examples/preset/` 旧注释宣称「复制到 preset 根即可」，而 DSH 0.2.2 线起目录式 preset 发现已被移除（官方原文「Nothing reads that directory any more」）。现改为 `package.template.json`（`dsh.bundle.patch → ./agent.cordis.yml`）+ 一行 `@deepseek-ai/dsh-agent-preset` 声明行 + 安装说明；`preset.yml` 退化为「DSH 不读」的人读参考。随包不能带嵌套 `package.json`（打包门禁止），故清单以 template 命名、安装时复制改名。
 - **五语 README 命令口径**（F-20）：把「13 个 `/lunheng-*` 斜杠命令」改成「**2 条宿主命令**（status / stats）+ 11 条技能侧口令」——原写法会让读者以为 13 条都是 `ctx.commands` 注册。
