@@ -297,3 +297,8 @@ jobs:
       - name: 全量套（裸跑，仅在上一步失败时补跑）
         if: failure()
         run: node --test --test-timeout=180000 "tests/**/*.test.mjs" "skills/*/tests/**/*.test.mjs"
+      # v19.27.24（反哺 2026-12-11 E2 / P2-3）：在 ubuntu Node 24 单 leg 输出 V8 覆盖率快照（含双 glob 与同超时旗标，
+      #   满足 tests/no-write-check.test.mjs F-5 源码钉；不拖慢三平台矩阵）。
+      - name: 覆盖率快照（Node 24 单 leg · --experimental-test-coverage）
+        if: ${{ matrix.os == 'ubuntu-latest' && matrix.node == '24' }}
+        run: node --test --experimental-test-coverage --test-timeout=180000 "tests/**/*.test.mjs" "skills/*/tests/**/*.test.mjs"

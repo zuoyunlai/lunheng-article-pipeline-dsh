@@ -34,6 +34,9 @@
 // 导出：
 //   · maskNonCode(text)     → 与原文**等长**的文本，注释与字符串内容被空格替换（换行保留）。
 //                             等长是刻意的：调用方拿到的行号/偏移仍可直接映射回原文件。
+//   · stripComments(text)   → 仅屏蔽注释（行注释与块注释置等长空格，换行保留），**保留字符串/模板字面量**；
+//                             词法感知字符串与正则字面量，避免把字符串内的 `//` 误判为注释（规则 ㉚ 专用，
+//                             v19.27.24 反哺 N-01 修复：`maskNonCode` 把字符串全置空格导致规则 ㉚ 100% 假绿）。
 //   · extractComments(text) → 仅注释文本（行注释 + 块注释，按出现顺序以换行连接）。
 //   · verifyMaskConsistency(text, probe) → 剥离前后 `probe` 命中数对照（调用方自证用）。
 
@@ -43,11 +46,12 @@ const REGEX_PREV = new Set(['(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '}
 /**
  * 词法扫描。
  * @param {string} text 源码
- * @returns {{masked:string, comments:string}} 等长屏蔽文本 + 注释文本
+ * @returns {{masked:string, noComments:string, comments:string}} 等长屏蔽文本 + 仅去注释文本 + 注释文本
  */
 function scanSource(text) {
   const n = text.length
   const out = new Array(n)
+  const nc = new Array(n)
   const comments = []
   let cbuf = ''
   let i = 0
@@ -63,45 +67,48 @@ function scanSource(text) {
 
     if (ctx.kind === 'block') {
       if (ctx.line) {
-        if (c === '\n') { if (cbuf) comments.push(cbuf); cbuf = ''; stack.pop(); out[i] = '\n'; prevSig = ''; i++; continue }
-        cbuf += c; out[i] = ' '; i++; continue
+        if (c === '\n') { if (cbuf) comments.push(cbuf); cbuf = ''; stack.pop(); out[i] = '\n'; nc[i] = '\n'; prevSig = ''; i++; continue }
+        cbuf += c; out[i] = ' '; nc[i] = ' '; i++; continue
       }
-      if (c === '*' && c2 === '/') { if (cbuf) comments.push(cbuf); cbuf = ''; out[i] = ' '; out[i + 1] = ' '; i += 2; stack.pop(); continue }
+      if (c === '*' && c2 === '/') { if (cbuf) comments.push(cbuf); cbuf = ''; out[i] = ' '; out[i + 1] = ' '; nc[i] = ' '; nc[i + 1] = ' '; i += 2; stack.pop(); continue }
       cbuf += c
       out[i] = c === '\n' ? '\n' : ' '
+      nc[i] = c === '\n' ? '\n' : ' '
       i++
       continue
     }
 
     if (ctx.kind === 'str') {
-      if (c === '\\') { out[i] = ' '; out[i + 1] = text[i + 1] === '\n' ? '\n' : ' '; i += 2; continue }
+      if (c === '\\') { out[i] = ' '; out[i + 1] = text[i + 1] === '\n' ? '\n' : ' '; nc[i] = c; nc[i + 1] = text[i + 1]; i += 2; continue }
       if (c === '\n' || i >= n) {
         // 口径②：未在同一行闭合 → 整段还原为代码（保守）
-        for (let k = ctx.start; k < i; k++) out[k] = text[k]
+        for (let k = ctx.start; k < i; k++) { out[k] = text[k]; nc[k] = text[k] }
         stack.pop()
-        out[i] = '\n'; prevSig = ''; i++
+        out[i] = '\n'; nc[i] = '\n'; prevSig = ''; i++
         continue
       }
-      if (c === ctx.quote) { out[i] = ' '; i++; stack.pop(); prevSig = ctx.quote; continue }
+      if (c === ctx.quote) { out[i] = ' '; nc[i] = c; i++; stack.pop(); prevSig = ctx.quote; continue }
       out[i] = ' '
+      nc[i] = c
       i++
       continue
     }
 
     if (ctx.kind === 'tmpl') {
-      if (c === '\\') { out[i] = ' '; out[i + 1] = text[i + 1] === '\n' ? '\n' : ' '; i += 2; continue }
-      if (c === '`') { out[i] = ' '; i++; stack.pop(); prevSig = '`'; continue }
-      if (c === '$' && c2 === '{') { out[i] = ' '; out[i + 1] = ' '; i += 2; stack.push({ kind: 'tmplExpr', brace: 0 }); prevSig = '{'; continue }
+      if (c === '\\') { out[i] = ' '; out[i + 1] = text[i + 1] === '\n' ? '\n' : ' '; nc[i] = c; nc[i + 1] = text[i + 1]; i += 2; continue }
+      if (c === '`') { out[i] = ' '; nc[i] = '`'; i++; stack.pop(); prevSig = '`'; continue }
+      if (c === '$' && c2 === '{') { out[i] = ' '; out[i + 1] = ' '; nc[i] = '$'; nc[i + 1] = '{'; i += 2; stack.push({ kind: 'tmplExpr', brace: 0 }); prevSig = '{'; continue }
       out[i] = c === '\n' ? '\n' : ' '
+      nc[i] = c
       i++
       continue
     }
 
     // ── code / tmplExpr：逐字符判定 ───────────────────────────────────────
-    if (c === '/' && c2 === '/') { out[i] = ' '; out[i + 1] = ' '; i += 2; stack.push({ kind: 'block', line: true }); continue }
-    if (c === '/' && c2 === '*') { out[i] = ' '; out[i + 1] = ' '; i += 2; stack.push({ kind: 'block', line: false }); continue }
-    if (c === "'" || c === '"') { out[i] = c; stack.push({ kind: 'str', quote: c, start: i }); i++; continue }
-    if (c === '`') { out[i] = ' '; i++; stack.push({ kind: 'tmpl' }); continue }
+    if (c === '/' && c2 === '/') { out[i] = ' '; out[i + 1] = ' '; nc[i] = ' '; nc[i + 1] = ' '; i += 2; stack.push({ kind: 'block', line: true }); continue }
+    if (c === '/' && c2 === '*') { out[i] = ' '; out[i + 1] = ' '; nc[i] = ' '; nc[i + 1] = ' '; i += 2; stack.push({ kind: 'block', line: false }); continue }
+    if (c === "'" || c === '"') { out[i] = c; nc[i] = c; stack.push({ kind: 'str', quote: c, start: i }); i++; continue }
+    if (c === '`') { out[i] = ' '; nc[i] = '`'; i++; stack.push({ kind: 'tmpl' }); continue }
     if (c === '/' && (prevSig === '' || REGEX_PREV.has(prevSig))) {
       let j = i + 1, inClass = false, closed = -1
       while (j < n) {
@@ -114,9 +121,9 @@ function scanSource(text) {
         j++
       }
       if (closed > 0) {
-        for (let k = i; k <= closed; k++) out[k] = ' '
+        for (let k = i; k <= closed; k++) { out[k] = ' '; nc[k] = text[k] }
         let k = closed + 1
-        while (k < n && /[a-z]/i.test(text[k])) { out[k] = ' '; k++ }
+        while (k < n && /[a-z]/i.test(text[k])) { out[k] = ' '; nc[k] = text[k]; k++ }
         i = k
         prevSig = '/'
         continue
@@ -125,22 +132,26 @@ function scanSource(text) {
     if (ctx.kind === 'tmplExpr') {
       if (c === '{') ctx.brace++
       else if (c === '}') {
-        if (ctx.brace === 0) { out[i] = '}'; i++; stack.pop(); prevSig = '}'; continue }
+        if (ctx.brace === 0) { out[i] = '}'; nc[i] = '}'; i++; stack.pop(); prevSig = '}'; continue }
         ctx.brace--
       }
     }
     out[i] = c
+    nc[i] = c
     prevSig = /\s/.test(c) ? (c === '\n' ? '' : prevSig) : c
     i++
   }
   // 未闭合的字符串/模板（文件尾）：同样按口径②还原为代码（保守）
   while (stack.length > 1) {
     const ctx = stack.pop()
-    if (ctx.kind === 'str') for (let k = ctx.start; k < n; k++) out[k] = text[k]
+    if (ctx.kind === 'str') for (let k = ctx.start; k < n; k++) { out[k] = text[k]; nc[k] = text[k] }
   }
   if (cbuf) comments.push(cbuf)
-  for (let k = 0; k < n; k++) if (out[k] === undefined) out[k] = text[k]
-  return { masked: out.join(''), comments: comments.join('\n') }
+  for (let k = 0; k < n; k++) {
+    if (out[k] === undefined) out[k] = text[k]
+    if (nc[k] === undefined) nc[k] = text[k]
+  }
+  return { masked: out.join(''), noComments: nc.join(''), comments: comments.join('\n') }
 }
 
 /**
@@ -150,6 +161,15 @@ function scanSource(text) {
  */
 export function maskNonCode(text) {
   return scanSource(text).masked
+}
+
+/**
+ * 仅屏蔽注释（行注释 + 块注释置等长空格，换行保留），保留字符串、模板与正则字面量。
+ * @param {string} text 源码
+ * @returns {string}
+ */
+export function stripComments(text) {
+  return scanSource(text).noComments
 }
 
 /**

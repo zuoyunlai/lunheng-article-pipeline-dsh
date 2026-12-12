@@ -20,31 +20,47 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { maskNonCode, stripComments } from '../scripts/_lib/source-mask.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..')
 const LIB = join(ROOT, 'lib')
 
+// v19.27.24（反哺 N-02）：覆盖 `lib/` 全部 `.js` 与 `.mjs` 模块（旧版 `.endsWith('.js')` 漏扫
+//   panel.mjs / run-path-fence.mjs / script-env.mjs / kill-tree.mjs 共 4 个模块）。
 const libFiles = readdirSync(LIB, { withFileTypes: true })
-  .filter((e) => e.isFile() && e.name.endsWith('.js'))
+  .filter((e) => e.isFile() && (e.name.endsWith('.js') || e.name.endsWith('.mjs')))
   .map((e) => e.name)
   .sort()
 
+/**
+ * 抽取全部静态 `import ... from '<spec>'` 语句（先剥注释，且限制子句不得跨越 `from` / `;` 边界，
+ * 消除旧正则 `import\s+([\s\S]*?)\s+from\s+['"](\.[^'"]+)['"]` 把前方 `node:*` 导入与相对导入吞并成
+ * 一条匹配而漏检相对导入绑定的假绿缺陷，见反哺 2026-12-11 N-02）。
+ */
+const IMPORT_STMT_RE = /(?:^|\n)[ \t]*import[ \t]+((?:(?!\bfrom\b)[^;])*?)[ \t]+from[ \t]+['"]([^'"]+)['"][ \t]*;?/g
+
 /** 抽取 `import ... from '<相对路径>'` 与 `import('<相对路径>')` 的相对模块说明符。 */
 const relSpecifiers = (src) => {
+  const clean = stripComments(src)
   const out = new Set()
-  for (const m of src.matchAll(/(?:^|\n)\s*import\s+(?:[^'"]*?\s+from\s+)?['"](\.[^'"]+)['"]/g)) out.add(m[1])
-  for (const m of src.matchAll(/import\(\s*['"](\.[^'"]+)['"]\s*\)/g)) out.add(m[1])
+  for (const m of clean.matchAll(IMPORT_STMT_RE)) {
+    if (m[2].startsWith('.')) out.add(m[2])
+  }
+  for (const m of clean.matchAll(/import\(\s*['"](\.[^'"]+)['"]\s*\)/g)) out.add(m[1])
+  for (const m of clean.matchAll(/(?:^|\n)[ \t]*import[ \t]+['"](\.[^'"]+)['"]/g)) out.add(m[1])
   return out
 }
 
-/** 抽取每个 import 语句的**本地绑定名**（default / named / namespace / side-effect 无绑定）。 */
+/** 抽取每条静态 `import` 语句（含相对模块与 `node:*` 内置模块）的**本地绑定名**。 */
 const importedBindings = (src) => {
+  const clean = stripComments(src)
   const binds = []
-  for (const m of src.matchAll(/(?:^|\n)\s*import\s+([\s\S]*?)\s+from\s+['"](\.[^'"]+)['"]/g)) {
+  for (const m of clean.matchAll(IMPORT_STMT_RE)) {
     const clause = m[1].trim()
+    const spec = m[2]
     const ns = /\*\s+as\s+([A-Za-z_$][\w$]*)/.exec(clause)
-    if (ns) binds.push({ name: ns[1], spec: m[2] })
+    if (ns) binds.push({ name: ns[1], spec })
     const named = /\{([\s\S]*?)\}/.exec(clause)
     if (named) {
       for (const part of named[1].split(',')) {
@@ -52,31 +68,31 @@ const importedBindings = (src) => {
         if (!t) continue
         const as = /\s+as\s+([A-Za-z_$][\w$]*)$/.exec(t)
         const nm = as ? as[1] : t.replace(/^type\s+/, '').trim()
-        if (/^[A-Za-z_$][\w$]*$/.test(nm)) binds.push({ name: nm, spec: m[2] })
+        if (/^[A-Za-z_$][\w$]*$/.test(nm)) binds.push({ name: nm, spec })
       }
     }
     const def = clause.replace(/\{[\s\S]*?\}/, '').replace(/^,|,$/g, '').trim()
-    if (/^[A-Za-z_$][\w$]*$/.test(def)) binds.push({ name: def, spec: m[2] })
+    if (/^[A-Za-z_$][\w$]*$/.test(def)) binds.push({ name: def, spec })
   }
   return binds
 }
 
-test('lib 静态自检 ①：不得存在**未使用的相对 import**（零依赖替代 lint）', () => {
+test('lib 静态自检 ①：不得存在**未使用的静态 import**（覆盖 .js/.mjs、相对路径与 node:*；零依赖替代 lint）', () => {
   const unused = []
   for (const f of libFiles) {
     const src = readFileSync(join(LIB, f), 'utf8')
+    const clean = stripComments(src)
+    const body = maskNonCode(clean.replace(IMPORT_STMT_RE, '\n'))
     for (const { name, spec } of importedBindings(src)) {
-      // 去掉所有 import 语句本身，再看该绑定是否在其余代码里出现（含注释引用——注释里点名也算“有人提”）
-      const body = src.replace(/(?:^|\n)\s*import\s+[\s\S]*?\s+from\s+['"]\.[^'"]+['"]/g, '\n')
       if (!new RegExp(`\\b${name.replace(/\$/g, '\\$')}\\b`).test(body)) {
-        unused.push(`${f}: import { ${name} } from '${spec}' —— 绑定未在文件其余部分出现`)
+        unused.push(`${f}: import { ${name} } from '${spec}' —— 绑定未在代码体中出现`)
       }
     }
   }
-  assert.deepEqual(unused, [], `发现未使用的相对 import（删掉即纯清理，不得留着）：\n${unused.join('\n')}`)
+  assert.deepEqual(unused, [], `发现未使用的静态 import（删掉即纯清理，不得留着）：\n${unused.join('\n')}`)
 })
 
-test('lib 静态自检 ②：不得存在**孤儿模块**（`lib/*.js` 必须被 lib 内某处引用）', () => {
+test('lib 静态自检 ②：不得存在**孤儿模块**（`lib/*.{js,mjs}` 必须被 lib 内某处或 exports 引用）', () => {
   const referenced = new Set()
   for (const f of libFiles) {
     const src = readFileSync(join(LIB, f), 'utf8')

@@ -2,6 +2,27 @@
 
 本文件记录 DSH bundle（lunheng-article-pipeline）的版本历史。DSH 版独立维护、独立版本线：**v17.0.0 起版本号 = 纯语义化版本，迭代号进 major**（`2.5.2-dsh.17` → `17.0.0` → `18.0.0`；历史 `-dsh.N` 段见下）。方案变更理由与映射见 `## 17.0.0` 段。
 
+## 19.27.25 — 2026-12-12
+
+<!-- 行为变更 8 条 | 锚点 = CHANGELOG.md § 19.27.25（代码质量与架构审计核实修订批：规则 ㉚/静态自检止血 / 面板 /file 判空与 SSE 卸载闭环 / H2 边界不截断 / 脱敏三边界 / 统一 run-script / H2·H4 纯函数拆离） -->
+
+> **主题**：代码质量与架构审计核实与修订批（核实报告 = `audits/反哺报告-2026-12-11-v19.27.24代码质量与架构审计核实与修订-v1.md`，覆盖原报告 `audits/全量审计报告-v19.27.24-代码质量与架构.md` 全部 11 项 `P0-1`–`P2-5` 与本轮补盲 10 项 `N-01`–`N-10`）。**一句话**：先止血两道已假绿的自检门与面板未捕获异常，再补齐脱敏/进程树/缓存边界，并完成入口层纯函数拆离与安全文档校准。
+
+- **① 一致性规则 ㉚ 改用 `stripComments()` 消除 100% 假绿**（N-01 / P1-1）：`scripts/_lib/source-mask.mjs` 与随包副本新增词法级 `stripComments()`（仅屏蔽注释、保留字符串与模板字面量且不被串内 `//` 误截断），`script-rules.mjs` 规则 ㉚ 由 `maskNonCode()` 改用 `stripComments()`，并补负向回归验证硬编码当前包版本字符串必报 P1。
+- **② `lib/` 静态自检修复跨行吞并假绿、扩面至 `.mjs` 与 `node:*` 并清理死导入**（N-02 / P1-3）：修复 `tests/lib-static-check.test.mjs` 跨行正则吞并导致相对导入绑定漏检的问题，文件面扩至 `lib/*.{js,mjs}` 并纳入 `node:*` 静态导入；清理 `lib/ethics-sanitize.js` 实测未用的 `UNCOVERED_KINDS` / `UNCOVERED_WHY`（保持零 `devDependencies`，不引入外部 lint）。
+- **③ 运行面板 `/lunheng-panel/file` 缺 `project` 参数返回 400**（N-03）：补齐 `if (!t.project)` 校验（与 `/snapshot` / `/events` 同口径），不再向宿主抛出未捕获 `TypeError [ERR_INVALID_ARG_TYPE]`。
+- **④ Cordis `ForkScope.dispose()` 清理闭环与面板卸载断开活跃 SSE**（N-04）：`lib/index.js` 与 `lib/panel.mjs` 统一支持函数 disposer 与 `ForkScope.dispose()`；`lib/panel.mjs` 追踪 `activeSseClosers` 并在面板卸载时主动关闭全部活跃 SSE 连接，防 HMR 泄漏 `fs.watch` 与心跳定时器。
+- **⑤ H2 伦理标记预留尾段预算，覆盖边界与指引永不被 800 字截断**（N-05）：多维度命中 + 缺词表场景下仅截断动态中段并补省略号，保证末尾 `COVERAGE_LINE` 与 `lunheng_ethics_sanitize` 指引完整送达。
+- **⑥ 伦理脱敏三处边界修复**（N-07）：`mode='none'` 补 `uncovered: {}` 与 `output.schema` 对齐；`uncovered-kind` 独立于低置信人名 200 条配额追加至 `reviewFlags`；`lib/ethics-coverage.js` 的 `im-account` 改 `gi` 覆盖 `WeChat:` / `VX:` 大小写混排。
+- **⑦ 统一脚本执行器 `lib/run-script.mjs` 与跨平台进程树回收加固**（P2-2 / N-06 / P2-5）：合并 `lib/tools.js::runScript` 与 `lib/commands.js::runScriptAsync`，统一按 UTF-8 字节截断 + `killTree` + 5 s `SIGKILL` 兜底 + `scriptEnv()` + `windowsHide: true` + 非 win32 `detached: true`；`lib/kill-tree.mjs` 在 Windows `taskkill` 失败或非零退出时兜底 `child.kill()`（拒绝采用已移除的 `wmic`）。
+- **⑧ `guard` 修复 JSON 字符串纯内容参数误告警 + `readChangeSurface` 双源独立缓存键**（N-08 / P1-4）：`lib/guard.js` 复用已 `JSON.parse` 的 `args` 不再遮蔽重取原串；`lib/index.js` 的 `readChangeSurface()` 拆为派生与 CHANGELOG 双独立函数，缓存键绑定 `{ mtime, version }`。
+
+- **结构减负与去重**（P0-1 / P0-2 / P1-2 / N-08）：抽离零依赖叶子模块 `lib/pkg-version.mjs`（`index.js` 与 `panel.mjs` 单向共享，消除循环依赖 TDZ 风险；脚本侧 `_lib/pkg-version.mjs` 保持独立）、`lib/ethics-hook.mjs`（纯函数 `computeEthicsDecision`）、`lib/prompt-tail.mjs`（`buildPromptTail` / `installPromptTail`），`lib/index.js` 由 1,002 行缩减至 614 行（入口保留 `ctx.on('tools/post-execute', ...)` 薄包装以维持规则 ⑮ 静态校验）；`lib/panel.mjs` 删除重复函数 `safeEntry` 统一复用 `statWithin` 且 `snapshotCache` 封顶 64 条；`lib/tools.js` 复用 `resolvedFile`。
+- **门禁补缝、文档校准与覆盖率**（P2-3 / P2-4 / N-09 / N-10）：`tests/batch22-structural-v18-80-1.test.mjs` 补断言锁死 `cordis.patch.yml` 三行 `disabled` 逐字一致；`scripts/_lib/local-path-scan.mjs` 扩至正斜杠盘符形态并冻结既有 18 份历史非随包基线；校准 `SECURITY.md` 4 处过期事实与 `lib/index.js` / `lib/tools.js` / `cordis.patch.yml` 错误注释；清理原审计报告 14 处本地 `file:///` 绝对路径链接；`.github/workflows/ci.yml` 在 `ubuntu-latest` Node 24 单 leg 增双 glob `--experimental-test-coverage` 覆盖率快照。
+- **明确不采纳（已留档于核实报告 §1.2）**：P1-2 首选反向导入方案（触发 ESM TDZ 崩溃）、P2-1 三条面板认证建议（方案 A 瘫痪前端 `client.js` / 方案 B 砍断 HTML·PNG 下载 / 方案 C 已存在于 `SECURITY.md`，面板保持 v19.27.24 落地的 `auth: 'anonymous'` + Host 白名单）、P1-3 引入外部 Biome/ESLint（保持零 `devDependencies`）、P2-5 使用 Windows 已移除的 `wmic`。
+
+**验证**：全量回归 **1480/1480 通过**（runner 计 1482 例 = 1480 通过 + 2 个带理由跳过，0 失败；`skipped ≠ 通过`）；门 1-4 均 exit 0（一致性 93 个 `.md` + `cordis.patch.yml`/`examples` 0 漂移 / 打包面 `STRICT_WARN=1` 11 项通过 0 失败 0 提示 / 卫生门全绿 / `pack-smoke` 发布物 223 文件可装载）；`derive-facts` / `host-contract-probe` / `link-check` / `closeout-verify` / `no-write-check` 均 exit 0；`plugin_doctor(host=true)` 23 PASS / 0 FAIL / 3 WARN（与基线持平）。
+
 ## 19.27.24 — 2026-11-30
 
 <!-- 行为变更 7 条 | 锚点 = CHANGELOG.md § 19.27.24（DSH 接缝契合度修订批：提示段改 section / 子进程 env 白名单 / 工具超时声明 / 面板读面收窄 / 诊断落点 / uncovered 字段 / 打包声明面） -->

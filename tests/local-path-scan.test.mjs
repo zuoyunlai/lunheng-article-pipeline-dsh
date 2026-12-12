@@ -21,7 +21,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 test('命中：真实用户名 / 本机工作根 / 备份目录 三类机器指纹', () => {
   const cases = [
     ['C:\\Users\\Zuoyunlai\\.dsh\\skills', 'win-user-home'],
+    ['file:///C:/Users/Zuoyunlai/.dsh/skills', 'win-user-home'],
     ['E:\\HERNESS\\lunheng-article-pipeline-dsh', 'machine-root'],
+    ['file:///E:/HERNESS/lunheng-article-pipeline-dsh/lib/index.js', 'machine-root'],
     ['C:\\Users\\Zuoyunlai\\.dsh\\_backup\\lunheng-cgaudit-20260925', 'backup-dir'],
     ['/home/zuoyunlai/work/x', 'posix-home'],
     ['/Users/zuoyunlai/work/x', 'mac-home'],

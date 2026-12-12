@@ -28,10 +28,13 @@ test('第3批①：preset 的三行门控与三档 kill switch 必须与包根 p
   const gates = (yaml) => [...yaml.matchAll(/disabled:\s*!!js\s+"([^"]+)"/g)].map((m) => norm(m[1]))
   const pg = gates(patch)
   const rg = gates(preset)
+  assert.equal(pg.length, 3,
+    `包根 cordis.patch.yml 的三行 \`- insert:\` 必须各有行级门控 \`disabled\`，实得 ${pg.length} 行`)
+  assert.equal(new Set(pg).size, 1, '包根 cordis.patch.yml 三行门控表达式必须逐字一致（同进同退）')
   assert.equal(rg.length, 3,
     `preset 的三行 \`- insert:\` 必须各有行级门控 \`disabled\`（否则行本身无法被 \`LUNHENG_TIERING=off\` 关掉），实得 ${rg.length} 行`)
   assert.equal(new Set(rg).size, 1, '三行门控表达式必须同一（与包根 patch 同源）')
-  assert.ok(pg.includes(rg[0]),
+  assert.equal(pg[0], rg[0],
     'preset 的门控表达式必须与包根 `cordis.patch.yml` 的**逐字相同**——两处语义分叉时，'
     + '「preset 路径的 off 一键退路」会静默失效（本批实测到的正是这一形态）')
 
@@ -84,7 +87,8 @@ test('第3批②：lunheng-stats 的路径归一转必须受 win32 平台门控�
 // ─────────────────── ③ H2 标记的三个口径（报告 §B14） ───────────────────
 
 test('第3批③：H2 标记的三个口径必须同时成立（byType 排除 person / 计数不受门控 / 低置信不单独触发）', () => {
-  const src = read('lib', 'index.js')
+  // v19.27.24（反哺 E1）：H2 聚合与判定逻辑已抽离至纯函数模块 `lib/ethics-hook.mjs`，断言同步指向真源。
+  const src = read('lib', 'ethics-hook.mjs')
 
   // (1) 候选数不得混进「替换」括号：`person === personHigh + personLow`
   assert.match(src, /k !== 'personLow' && k !== 'person'/,

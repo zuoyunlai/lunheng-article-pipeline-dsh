@@ -1,6 +1,6 @@
 # examples/preset/ — 论衡分档 preset bundle
 
-> 版本：v19.27.24（本目录是**可安装的 bundle**，不再是可以「复制到 preset 根」的旧式 preset 目录）
+> 版本：v19.27.25（本目录是**可安装的 bundle**，不再是可以「复制到 preset 根」的旧式 preset 目录）
 
 本目录把论衡的三档 subagent 工具（`subagent_retrieval` / `subagent_strong` / `subagent_audit`）
 收进一个独立的 agent preset。装不装都不影响主包：主包 `cordis.patch.yml` 的三行是 profile 全局的，

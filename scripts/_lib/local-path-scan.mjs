@@ -33,12 +33,18 @@ export const PLACEHOLDER_NAMES = new Set(['用户', '你', '您', 'user', 'usern
 export const LOCAL_PATH_PATTERNS = [
   {
     id: 'win-user-home',
-    re: /[A-Za-z]:\\{1,2}Users\\{1,2}([^\\/\s`'"<>)\]]+)/g,
+    // v19.27.24（反哺 2026-12-11 N-10）：同时识别反斜杠与正斜杠（如 file:///C:/Users/... 与 Git Bash 路径）。
+    re: /[A-Za-z]:(?:\\{1,2}|\/)Users(?:\\{1,2}|\/)([^\\/\s`'"<>)\]]+)/g,
     why: 'Windows 用户目录（含真实用户名）',
   },
   { id: 'posix-home', re: /\/home\/([a-z][a-z0-9_-]*)\//g, why: 'POSIX 家目录（含真实用户名）' },
   { id: 'mac-home', re: /\/Users\/([a-z][a-z0-9_-]*)\//g, why: 'macOS 家目录（含真实用户名）' },
-  { id: 'machine-root', re: /[A-Za-z]:\\{1,2}HERNESS\\{1,2}/g, why: '作者本机工作根（机器指纹）' },
+  {
+    id: 'machine-root',
+    // v19.27.24（反哺 N-10）：同时识别反斜杠与正斜杠（如 file:///E:/HERNESS/...）。
+    re: /[A-Za-z]:(?:\\{1,2}|\/)HERNESS(?:\\{1,2}|\/)/g,
+    why: '作者本机工作根（机器指纹）',
+  },
   {
     id: 'backup-dir',
     re: /_backup\\{1,2}lunheng-[0-9a-zA-Z-]+/g,
@@ -135,7 +141,7 @@ export const LOCAL_PATH_BASELINE = {
   'audits/机制文件修订记录-2026-09-29-context-mode-A-B批.md': 2,
   'docs/验证记录/dsh-沙箱验证记录.md': 4,
   'docs/验证记录/dsh-profile-插件加载-实测说明.md': 2,
-  'docs/审计与修订记录/论衡插件-全量审计报告-v18.2.5.md': 21,
+  'docs/审计与修订记录/论衡插件-全量审计报告-v18.2.5.md': 22,
   'docs/审计与修订记录/论衡插件-修订记录-v18.2.6.md': 14,
   'docs/审计与修订记录/论衡插件-修订记录-v18.2.7.md': 17,
   'docs/审计与修订记录/论衡插件-修订记录-v18.2.9.md': 12,
@@ -265,4 +271,24 @@ export const LOCAL_PATH_BASELINE = {
   'audits/W1-锚定质量标尺-结果-v1.md': 1,
   'audits/W6-人类稿可读性标定分析-v1.md': 1,
   'audits/W1-锚定质量标尺-标注模板.md': 5,
+  // v19.27.24（反哺 2026-12-11 N-10）：`win-user-home` / `machine-root` 扩至正斜杠形态（`E:/...` / `file:///`）后，
+  //   按棘轮原则如实冻结既有 17 份历史非随包文件的当前实测数（不改写历史记录与本地 golden 语料测试；
+  //   发布物实测 0 命中，任何新增文件若再带正斜杠本机路径即立刻判红）。
+  'CHANGELOG.md': 6,
+  'audits/交付说明-v18.77.1-2026-10-04-v4收口批.md': 2,
+  'audits/全量审计报告-v18.78.1-2026-10-06.md': 1,
+  'audits/全量审计报告-v18.79.1-2026-10-07.md': 2,
+  'audits/反哺报告-2026-10-19-验收复现与工具面可达性-v1.md': 1,
+  'audits/反哺报告-2026-10-22-插件全量审计-v1.md': 23,
+  'audits/反哺报告-2026-10-24-v19.27.4-P0四门一致性修复-v1.md': 3,
+  'audits/反哺报告-2026-10-24-v19.27.5-审计剩余问题修订-v1.md': 1,
+  'audits/反哺报告-2026-10-24-v19.27.7-常驻面瘦身-v1.md': 2,
+  'audits/机制文件修订记录-2026-09-28-QLT5批次1.md': 1,
+  'audits/机制文件修订记录-2026-09-28-QLT5批次2.md': 1,
+  'audits/机制文件修订记录-2026-09-28-QLT5批次2b.md': 1,
+  'audits/机制文件修订记录-2026-10-07-全量审计-v18.79.1修订批.md': 1,
+  'audits/机制文件修订记录-2026-10-22-反哺P1P2落地.md': 1,
+  'audits/机制文件修订记录-2026-10-24-P0四门一致性.md': 5,
+  'tests/mfact-gate.test.mjs': 4,
+  'tests/readability.test.mjs': 2,
 }

@@ -1,4 +1,4 @@
-# lunheng-article-pipeline bundle patch（DSH 原生插件 v19.27.24）
+# lunheng-article-pipeline bundle patch（DSH 原生插件 v19.27.25）
 #
 # 本文件用 DSH cordis-plugin-include 的 `- insert:` 列表语法在 standard 组合树之上叠加 4 行：
 #   1. **本包入口（自注册行）**：`name: lunheng-article-pipeline` → loader 按包名解析到
@@ -83,7 +83,7 @@
       #       `src/config/entry.ts:19` 声明 `disabled?: boolean | null`；
       #     · `disabledOf()`（同文件 :104-107）对 `!!js` 形求值——
       #       `isJsExpr(options.disabled) ? Boolean(this.evaluate(options.disabled.__jsExpr)) : Boolean(options.disabled)`，
-      #       即「表达式求值为假 = 该行禁用」，判定只取决于表达式取值本身；
+      #       即「表达式求值为**真** = 该行禁用」（v19.27.24 修正旧注释写反的「为假」），判定只取决于表达式取值本身；
       #     · `refresh()`（:124-128）首行即 `if (this.disabled) return` → **不进 init，行不装载**；
       #     · `update()`（:181-189）在 `_disabled(candidate)` 为真时 `_dispose(previous)` → 热更新该键
       #       会**主动卸载**已装载的 fiber（不是只对新会话生效）。
@@ -147,11 +147,11 @@
 #    `name` = 包名（v18.0.0 缺陷的机械防线）；② `tests/entry.test.mjs` 用最小 ctx 真执行
 #    `apply`，断言注册字段与 `resourceBase` 下的 SKILL.md / references / scripts 齐备；
 #    ③ 发布后用一次性 profile 实测组合树中出现 `name: lunheng-article-pipeline` 行。
-# DSH 默认包含 dsh-base / dsh-web-app / dsh-agent-presets/standard；
-# 论衡不重写 standard 全部内容，只通过上述 insert: 列表叠加分档 subagent 工具。
-# examples/preset/ 目录现有 **4 个条目**：`package.json`（bundle 声明）+ `agent.cordis.yml`（声明行 patch）+
+# DSH 默认包含 dsh-base / dsh-web-app（历史目录式 preset 已移除，现行 preset 声明契约见上段）；
+# 论衡不重写 standard 全部内容，只通过上述 insert: 列表叠加本包入口与分档 subagent 工具。
+# examples/preset/ 目录现有 **4 个条目**：`package.template.json`（安装时改名 package.json）+ `agent.cordis.yml`（声明行 patch）+
 #  `preset.yml`（人读参考，DSH 不读）+ `README.md`（安装与边界），随包发布，见该目录 README。
 #  早期版本的同名文件（standard 全量副本，~16KB）曾删除——
-#  DSH v5.5.0+ 的 cordis-plugin-include 用 patch 增量叠加，不再需要"凑出有效"副本（故现文件只含三条 `- insert:` 行）。
+#  DSH v5.5.0+ 的 cordis-plugin-include 用 patch 增量叠加，不再需要"凑出有效"副本（故现文件仅含 4 条 `- insert:` 行：1 条本包自注册 + 3 条分档工具）。
 #  （沿革：v18.99.0 本段旧文写「目录只保留 preset.yml + README.md」，漏了 H6 的配置片段；同版已更正为 3 条目，
 #   v19.0.0 续把该条目的**文件名**更正到契约名。）
