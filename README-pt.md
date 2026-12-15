@@ -18,7 +18,7 @@
 
 </div>
 
-> 版本：v19.27.25（DSH bundle：package.json + cordis.patch.yml + lib/index.js）
+> 版本：v19.27.26（DSH bundle：package.json + cordis.patch.yml + lib/index.js）
 
 > Um bundle do DeepSeek Harness (DSH) que registra **duas skills de agente sob demanda**: `lunheng-article-pipeline` (a pipeline principal de 9 papéis) e `lunheng-commands` (um invólucro fino que expõe 13 atalhos `/lunheng -X` (2 comandos do host (status / stats) + 11 atalhos do skill): draft / resume / cite / audit / journal / ppt / history / rollback / status / stats / gate / abort / help; **sem papel novo e sem item novo do portão M**; ver `skills/lunheng-commands/SKILL.md`). A skill principal transforma a produção de textos longos — artigos acadêmicos, análise setorial, comentário econômico e artigos extensos — em uma **pipeline de 9 papéis com participação humana**.
 
@@ -133,7 +133,7 @@ A camada patch faz duas coisas: **insere uma linha para este pacote** (`- id: lu
 As versões são publicadas **apenas por tag**; `npm publish` local é proibido (contorna os portões de CI e a proveniência OIDC, e uma versão npm nunca pode ser sobrescrita).
 
 ```sh
-git tag v19.27.25 && git push origin v19.27.25   # uma tag por push (GitHub: >3 tags em um push não dispara workflow)
+git tag v19.27.26 && git push origin v19.27.26   # uma tag por push (GitHub: >3 tags em um push não dispara workflow)
 # publish.yml executa: portão 1 consistência → portão 2 empacotamento → portão 3 higiene → portão 4 teste de fumaça do pacote → testes
 #   → tag/versão iguais → guarda de idempotência → OIDC publish --provenance --tag dsh → auditoria posterior
 ```
@@ -164,7 +164,7 @@ Um diretório simples não declara `dsh.bundle`, então `dsh plugin add` apenas 
 | Item | Requisito |
 |---|---|
 | DSH (versão de produto) | `dsh` CLI disponível; as linhas `- insert:` do bundle precisam de **DSH 5.5.0+ versão de produto** — nota: `dsh` é distribuído em duas linhas de versão paralelas, uma **linha de produto** (semver, ex. `5.5.0`) e a **linha npm** `@deepseek-ai/dsh` (tags prerelease, ex. `0.1.7-rc.2`); **não são intercambiáveis** |
-| `@deepseek-ai/dsh` (versão npm) | `peerDependencies` declara `>=0.1.2-rc.1 <0.3.0`; **a CI testa `0.1.7-rc.2` e `0.2.1-rc.2`** (matriz `install-smoke` em `ci.yml`); outras versões dentro do intervalo (ex.: `0.2.0-rc.x`, `0.1.3`–`0.1.6`) são **declaradas, não verificadas** |
+| `@deepseek-ai/dsh` (versão npm) | `engines.dsh` e `peerDependencies` declaram `>=0.1.2-rc.1 <0.4.0`; **a CI testa `0.1.7-rc.2`, `0.2.1-rc.2` e `0.3.0-rc.2`** (matriz `install-smoke` em `ci.yml`); `0.3.0-rc.2` também passou no `host-contract-probe` de artefato (app.asar, 15/15) e foi observado em execução no Desktop; outras versões dentro do intervalo (ex.: `0.3.0` final, outros rc `0.3.x`, `0.2.0-rc.x`, `0.1.3`–`0.1.6`) são **declaradas, não verificadas** |
 | Node | `^22.19.0 \|\| >=24.0.0` (mínimo do DSH; ver `engines` no `package.json`) |
 | pnpm | Necessário para instalar/desinstalar (`dsh plugin` delega ao pnpm) |
 | Plataforma | Windows / macOS / Linux (scripts sem dependências) |

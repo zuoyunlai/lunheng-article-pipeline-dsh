@@ -1,6 +1,6 @@
 # examples/preset/ — 论衡分档 preset bundle
 
-> 版本：v19.27.25（本目录是**可安装的 bundle**，不再是可以「复制到 preset 根」的旧式 preset 目录）
+> 版本：v19.27.26（本目录是**可安装的 bundle**，不再是可以「复制到 preset 根」的旧式 preset 目录）
 
 本目录把论衡的三档 subagent 工具（`subagent_retrieval` / `subagent_strong` / `subagent_audit`）
 收进一个独立的 agent preset。装不装都不影响主包：主包 `cordis.patch.yml` 的三行是 profile 全局的，
@@ -34,8 +34,10 @@
 ## 它做了什么
 
 - 三个 `@deepseek-ai/dsh-tool-subagent` 行，`toolName` 分别为检索 / 强推理 / 顶配三档，
-  `backgroundMode: continuable`，`modelSelectionSettings: true`（本 preset 内可用
-  `list_subagent_models` 按次选模型）。
+  `modelSelection: true`（接受显式模型路由选择；旧键 `modelSelectionSettings` 自 0.2.1-rc.1 起被替代）。
+  旧键 `backgroundMode` 已移除（0.2.1-rc.2 起 tool-subagent Config 不再有它），续聊能力由 `spawn`
+  provider 的 `continuable` 声明自动提供（0.3.0-rc.2 实测）；模型发现工具 `list_subagent_models`
+  由宿主 Web/Desktop 预设提供。
 - 行级 `disabled` 与 `agentOptions` 表达式**与主包 `cordis.patch.yml` 逐字同源**：
   未设任何 `LUNHENG_*` 时三行不装载；设任一档 `*_PROVIDER` / `*_MODEL` 自动装载；
   `LUNHENG_TIERING=on` 强制装载；`LUNHENG_TIERING=off` 强制不装载（优先级最高）。

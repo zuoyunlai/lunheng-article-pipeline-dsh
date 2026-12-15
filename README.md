@@ -18,7 +18,7 @@
 
 </div>
 
-> 版本：v19.27.25（DSH bundle：package.json + cordis.patch.yml + lib/index.js）
+> 版本：v19.27.26（DSH bundle：package.json + cordis.patch.yml + lib/index.js）
 
 > **Read before installing**: run panel (v18.93.0+ default on), mechanism write guard, ethics sanitizer — all **ON by default**; switches and limits in `SECURITY.md`.
 
@@ -140,7 +140,7 @@ The patch layer does two things: it **inserts one row for this package** (`- id:
 Releases are **tag-only**; a local `npm publish` is forbidden (it would bypass the CI gates and OIDC provenance, and a published npm version can never be overwritten).
 
 ```sh
-git tag v19.27.25 && git push origin v19.27.25   # push one tag at a time (GitHub: >3 tags in one push triggers no workflow)
+git tag v19.27.26 && git push origin v19.27.26   # push one tag at a time (GitHub: >3 tags in one push triggers no workflow)
 # publish.yml then runs gate 1 consistency → gate 2 packaging surface → gate 3 hygiene → gate 4 pack smoke → script tests
 #   → tag/version equality → idempotency guard → OIDC publish --provenance --tag dsh → post-publish audit
 ```
@@ -171,7 +171,7 @@ A plain directory carries no `dsh.bundle` declaration, so `dsh plugin add` insta
 | Item | Requirement |
 |---|---|
 | DSH (product version) | `dsh` CLI available; the bundle's `- insert:` incremental patch rows need **DSH 5.5.0+ product release** — note: `dsh` ships as two parallel version lines, a **product release line** (semver, e.g. `5.5.0`) and the **npm package line** `@deepseek-ai/dsh` (prerelease tags, e.g. `0.1.7-rc.2`); they are **not** interchangeable |
-| `@deepseek-ai/dsh` (npm package version) | `>=0.1.2-rc.1 <0.3.0` declared in `peerDependencies`; **CI exercises `0.1.7-rc.2` and `0.2.1-rc.2`** (the `install-smoke` matrix in `ci.yml`); other releases inside the range (e.g. `0.2.0-rc.x`, `0.1.3`–`0.1.6`) are **declared, not verified** |
+| `@deepseek-ai/dsh` (npm package version) | `>=0.1.2-rc.1 <0.4.0` declared in `engines.dsh` and `peerDependencies`; **CI exercises `0.1.7-rc.2`, `0.2.1-rc.2` and `0.3.0-rc.2`** (the `install-smoke` matrix in `ci.yml`); `0.3.0-rc.2` also passed the artifact-level `host-contract-probe` on app.asar and was observed at runtime on Desktop; other releases inside the range (e.g. `0.3.0` final, other `0.3.x` rc, `0.2.0-rc.x`, `0.1.3`–`0.1.6`) are **declared, not verified** |
 | Node | `^22.19.0 \|\| >=24.0.0` (DSH runtime floor; see `engines` in `package.json`) |
 | pnpm | Required by install/uninstall (`dsh plugin` delegates to pnpm) |
 | Platform | Windows / macOS / Linux (the scripts have zero dependencies and run cross-platform) |

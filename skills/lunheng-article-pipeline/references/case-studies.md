@@ -1,4 +1,4 @@
-> 版本：v19.27.25（DSH bundle 插件）
+> 版本：v19.27.26（DSH bundle 插件）
 
 # 论衡实战案例库（references/case-studies.md）
 

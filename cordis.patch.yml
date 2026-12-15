@@ -1,4 +1,4 @@
-# lunheng-article-pipeline bundle patch（DSH 原生插件 v19.27.25）
+# lunheng-article-pipeline bundle patch（DSH 原生插件 v19.27.26）
 #
 # 本文件用 DSH cordis-plugin-include 的 `- insert:` 列表语法在 standard 组合树之上叠加 4 行：
 #   1. **本包入口（自注册行）**：`name: lunheng-article-pipeline` → loader 按包名解析到
@@ -101,12 +101,12 @@
         #      to start runs on (e.g. `spawn`, `acp`)」——`spawn` 是被点名的合法取值；
         #   ② 该名来自 `@deepseek-ai/dsh-subagent-spawn-in-process`：注册名默认 `spawn`
         #      （`Config = z.object({ providerName: z.string().default('spawn') })`，其 lib/index.js:13 + :42）；
-        #   ③ 本包同时用的 `backgroundMode: continuable` **要求** provider 具备 `prepareContinuable` 能力
-        #      （官方 `subsystems/subagent.zh.md`：缺该方法的 provider 上发起可继续 start 会被拒），
-        #      而该 provider **确有** `prepareContinuable()`（其 lib/index.js:37）→ 能力配对成立。
+        #   ③ 续聊语义（v19.27.26 更新）：`backgroundMode` 自 0.2.1-rc.2 起已从 tool-subagent Config 移除
+        #      （0.3.0-rc.2 的 Config 只有 provider / toolName / modelSelection / agentOptions；写旧键会被静默忽略），
+        #      故三档行不再写它。`@deepseek-ai/dsh-subagent-spawn-in-process` 声明 `continuable = true`，
+        #      tool-subagent 据 provider 能力给出「可用 send_message 续聊」的工具描述（0.3.0-rc.2 实测）。
         provider: spawn
         toolName: subagent_retrieval
-        backgroundMode: continuable
         agentOptions: !!js "(e => { const p = e.LUNHENG_RETRIEVAL_PROVIDER, m = e.LUNHENG_RETRIEVAL_MODEL; if (e.LUNHENG_TIERING === 'off' || (!p && !m)) return undefined; return Object.assign({}, p ? { provider: p } : {}, m ? { model: m } : {}); })(process.env)"
 
 # ── 3. 强推理档 subagent（T4 分析 / T5 写作）─────────────────────────────
@@ -117,7 +117,6 @@
       config:
         provider: spawn
         toolName: subagent_strong
-        backgroundMode: continuable
         agentOptions: !!js "(e => { const p = e.LUNHENG_STRONG_PROVIDER, m = e.LUNHENG_STRONG_MODEL; if (e.LUNHENG_TIERING === 'off' || (!p && !m)) return undefined; return Object.assign({}, p ? { provider: p } : {}, m ? { model: m } : {}); })(process.env)"
 
 # ── 4. 顶配档 subagent（T6 批判 / T7 审计 / T9 审稿 / G14 检测）────────────
@@ -128,7 +127,6 @@
       config:
         provider: spawn
         toolName: subagent_audit
-        backgroundMode: continuable
         agentOptions: !!js "(e => { const p = e.LUNHENG_AUDIT_PROVIDER, m = e.LUNHENG_AUDIT_MODEL; if (e.LUNHENG_TIERING === 'off' || (!p && !m)) return undefined; return Object.assign({}, p ? { provider: p } : {}, m ? { model: m } : {}); })(process.env)"
 
 # ── 5. 标准（DSH 默认）— 论衡的 preset 落地说明（本段无 patch 行）─────────

@@ -36,7 +36,9 @@
 # ── 边界（如实）────────────────────────────────────────────────────────────────
 # · 装本 preset 的会话会让三档工具**从 profile 全局沉到 preset 层**（nearest scope wins）；
 #   只想全局生效时不要装它，直接用主包的三行。
-# · `modelSelectionSettings: true` 让本 preset 内出现 `list_subagent_models`（per-call 选模型）。
+# · `modelSelection: true` 让本 preset 的行接受显式路由选择（0.2.1-rc.1 起替代旧键 `modelSelectionSettings`；
+#   模型发现工具 `list_subagent_models` 由宿主 Web/Desktop preset 提供）。旧键 `backgroundMode` 同批移除，
+#   续聊能力由 `spawn` provider 的 `continuable` 声明提供（0.3.0-rc.2 实测）——三行只写当前生效的键。
 
 - insert:
     - id: preset-lunheng-tiered
@@ -54,8 +56,7 @@
             config:
               provider: spawn
               toolName: subagent_retrieval
-              backgroundMode: continuable
-              modelSelectionSettings: true
+              modelSelection: true
               agentOptions: !!js "(e => { const p = e.LUNHENG_RETRIEVAL_PROVIDER, m = e.LUNHENG_RETRIEVAL_MODEL; if (e.LUNHENG_TIERING === 'off' || (!p && !m)) return undefined; return Object.assign({}, p ? { provider: p } : {}, m ? { model: m } : {}); })(process.env)"
 
           # ── 强推理档 subagent（T4 分析 / T5 写作）──
@@ -65,8 +66,7 @@
             config:
               provider: spawn
               toolName: subagent_strong
-              backgroundMode: continuable
-              modelSelectionSettings: true
+              modelSelection: true
               agentOptions: !!js "(e => { const p = e.LUNHENG_STRONG_PROVIDER, m = e.LUNHENG_STRONG_MODEL; if (e.LUNHENG_TIERING === 'off' || (!p && !m)) return undefined; return Object.assign({}, p ? { provider: p } : {}, m ? { model: m } : {}); })(process.env)"
 
           # ── 顶配档 subagent（T6 批判 / T7 审计 / T9 审稿 / G14 检测）──
@@ -76,6 +76,5 @@
             config:
               provider: spawn
               toolName: subagent_audit
-              backgroundMode: continuable
-              modelSelectionSettings: true
+              modelSelection: true
               agentOptions: !!js "(e => { const p = e.LUNHENG_AUDIT_PROVIDER, m = e.LUNHENG_AUDIT_MODEL; if (e.LUNHENG_TIERING === 'off' || (!p && !m)) return undefined; return Object.assign({}, p ? { provider: p } : {}, m ? { model: m } : {}); })(process.env)"

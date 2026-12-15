@@ -397,16 +397,35 @@ test('P2-7：原生工具读参数落在工作区与 tmpdir 之外 → 拒绝（
   assert.equal(typeof ok.hanChars ?? ok.total ?? ok.chars, 'number', '工作区内读参数必须照常工作：' + JSON.stringify(ok).slice(0, 200))
 })
 
-test('C 组降级：宿主缺 @deepseek-ai/dsh-tools 时，工具安装失败但不影响技能（裸仓库场景）', async () => {
+test('C 组降级：宿主 defineTool 不可用时启用随包兼容实现，4 个原生工具照常注册（v19.27.26）', async () => {
   const { installLunhengTools } = await import(pathToFileURL(join(PACKAGE_ROOT, 'lib', 'tools.js')).href)
   const regs = []
+  const msgs = []
   const ctx = { get: (n) => (n === 'tools' ? { register: (d) => { regs.push(d); return () => {} } } : undefined) }
   const disposers = await installLunhengTools(ctx, {
     skillRoot: join(PACKAGE_ROOT, 'skills', 'lunheng-article-pipeline'),
     defineToolFactory: async () => { throw Object.assign(new Error('Cannot find package'), { code: 'ERR_MODULE_NOT_FOUND' }) },
+    scriptTimeoutMs: 120000,
+    report: (level, message) => msgs.push(`${level}: ${message}`),
   })
-  assert.deepEqual(disposers, [], '取不到 defineTool 时必须安静降级（返回空数组，不抛）')
-  assert.equal(regs.length, 0)
+  // 旧行为（≤19.27.25）是 return []：真实桌面 profile 解析不到 @deepseek-ai/dsh-tools 时 4 个原生工具静默消失。
+  assert.equal(disposers.length, 4, '启用随包 defineTool 后应返回 4 个 disposer（不再降级成零工具）')
+  assert.deepEqual(regs.map((t) => t.name).sort(), [
+    'lunheng_char_count', 'lunheng_ethics_sanitize', 'lunheng_handoff_check', 'lunheng_m_gate',
+  ])
+  assert.ok(msgs.some((m) => m.startsWith('warn:') && m.includes('随包 defineTool 兼容实现')), '降级必须留可见 warn，不得静默')
+  const gate = regs.find((t) => t.name === 'lunheng_m_gate')
+  assert.equal(gate.parameters.type, 'object', '参数已被编译成宿主消费的 JSON Schema')
+  assert.deepEqual(gate.parameters.required, ['draft', 'evidence'], '必填参数按声明顺序进入 required')
+  assert.equal(gate.parameters.properties.draft.type, 'string')
+  assert.equal(gate.parameters.properties.draft.required, undefined, 'required 只留在根部，不留在属性节点上')
+  assert.equal(gate.timeoutMs, 120000, '三个脚本型工具的 timeoutMs 照常透传')
+  assert.equal(gate.output.schema.additionalProperties, false)
+  await assert.rejects(
+    () => gate.execute({}, {}),
+    (e) => e.name === 'ToolArgsError' && e.code === 'INVALID_ARGS' && /missing required property "draft"/.test(e.message),
+    '兼容实现的 execute 必须在调用工具体前按参数 schema 拒绝缺参',
+  )
 })
 
 // ===== 宿主 value schema DSL 合规（v18.1.0 追加；这是**真实踩到过**的缺陷类别）=====

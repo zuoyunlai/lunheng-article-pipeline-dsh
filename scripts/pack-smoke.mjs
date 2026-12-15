@@ -214,8 +214,9 @@ try {
     let disposerCalled = false
     // C 组（v18.1.0）：发布物侧同样要覆盖「可选能力」的注册与降级。
     //   · 这里**故意**提供 tools / commands 服务：guard 与命令不依赖宿主包，应当**真注册**；
-    //   · 而 `@deepseek-ai/dsh-tools` 在临时解包目录里**不可解析**（真实发布物被 profile 安装时的
-    //     常见处境之一），故原生工具必须**安静降级为 0 个**且不拖垮技能注册 —— 正是本脚本要钉住的行为。
+    //   · `@deepseek-ai/dsh-tools` 在临时解包目录里**不可解析**（Desktop 0.3.0-rc.2 的真实 profile 同样如此）；
+    //     v19.27.26 起原生工具不再降级为 0 个，而是由随包 `lib/define-tool-lite.mjs` 接住并注册 4 个，
+    //     且不拖垮技能注册 —— 正是本脚本要钉住的行为（旧断言「安静降级为 0 个」只覆盖了旧口径）。
     const captured = { guards: 0, guardFn: null, commands: [], tools: [] }
     const services = {
       tools: {
@@ -283,10 +284,11 @@ try {
     } else {
       bad(`人类命令注册异常：${JSON.stringify(cmdNames)}`)
     }
-    if (captured.tools.length === 0) {
-      ok('原生工具安静降级为 0 个（解包目录无 @deepseek-ai/dsh-tools）——技能注册不受影响')
+    const toolNames = captured.tools.map((t) => t && t.name).sort().join(',')
+    if (toolNames === 'lunheng_char_count,lunheng_ethics_sanitize,lunheng_handoff_check,lunheng_m_gate') {
+      ok('原生工具由随包 defineTool 兼容实现注册 4 个（解包目录无 @deepseek-ai/dsh-tools）——技能注册不受影响')
     } else {
-      bad(`期望降级为 0 个原生工具，实得 ${captured.tools.length}`)
+      bad(`期望注册 4 个原生工具（随包 defineTool 兜底），实得 ${captured.tools.length} 个：${toolNames || '（空）'}`)
     }
     // v18.7.1：主技能断言改为从 allRegistered 数组中查找 PKG_NAME
     const mainReg = allRegistered.find((r) => r && r.name === PKG_NAME) || registered

@@ -30,7 +30,11 @@
 //   注释自述「loader-smoke = 白名单每项各跑一条 leg（0.1.7-rc.2 …）」——**账册与账页打架**，
 //   即 no-write-check 登记过的「两把尺」形态在版本面的复发。0.1.2-rc.1 保留（lockfile 实装 +
 //   全量测试是其真实证据腿，非无实证）；三版本两两同族的派发形态已由 CI 双 leg + 本地全量测试覆盖。
-export const VERIFIED_HOST_VERSIONS = Object.freeze(['0.1.2-rc.1', '0.1.7-rc.2', '0.2.1-rc.2'])
+// v19.27.26（2026-12-15 · DSH 0.3.0-rc.2 兼容修订批）：0.3.0-rc.2 入白名单——用 Electron 运行时读取
+//   Desktop app.asar 内 0.3.0-rc.2 的 dsh-tools（lib/index.js + shared-DQyaYz78.js）/ dsh-agent-loop /
+//   dsh-system-prompt 真产物，跑 `probeContracts` 15 项全绿（派发形态 ×3、字段白名单、结果深冻、版本）；
+//   `ci.yml` 的 install-smoke 矩阵同步新增 `0.3.0-rc.2` leg。运行期实测另记入 OBSERVED（不顶替产物级证据）。
+export const VERIFIED_HOST_VERSIONS = Object.freeze(['0.1.2-rc.1', '0.1.7-rc.2', '0.2.1-rc.2', '0.3.0-rc.2'])
 
 // 运行期实测版本（v19.27.20 新增，2026-11-19）——**与上面那条白名单刻意分两列记**。
 //
@@ -40,8 +44,10 @@ export const VERIFIED_HOST_VERSIONS = Object.freeze(['0.1.2-rc.1', '0.1.7-rc.2',
 //   四个工具真可调、/lunheng-panel/ping 真回 200、handoff_check --session-log 真能解宿主的
 //   session.v4.jsonl.zstd。两类证据价值不同、不可互相顶替——故分列，**不得把本表项挪进白名单**。
 //
-// 准入：本仓 CHANGELOG 有一段带实证的核实记录（0.2.2-rc.3 = 19.27.18 批；0.2.2-rc.5 = 19.27.20 批）。
-export const OBSERVED_HOST_VERSIONS = Object.freeze(['0.2.2-rc.3', '0.2.2-rc.5'])
+// 准入：本仓 CHANGELOG 有一段带实证的核实记录（0.2.2-rc.3 = 19.27.18 批；0.2.2-rc.5 = 19.27.20 批；
+//   0.3.0-rc.2 = 19.27.26 批：Desktop 0.3.0-rc.2 上主行/三档行 active、技能 ×2 在册、H4 注入在场、
+//   /lunheng-panel/ping 200、客户端 3 席位 active、三档 subagent 工具可真见；4 个原生工具由随包 defineTool 兼容实现补回）。
+export const OBSERVED_HOST_VERSIONS = Object.freeze(['0.2.2-rc.3', '0.2.2-rc.5', '0.3.0-rc.2'])
 
 // 探针默认目标 = lockfile 实装值。保留旧导出名：测试与脚本仍按 `CONTRACT_HOST_VERSION` 引用。
 export const CONTRACT_HOST_VERSION = VERIFIED_HOST_VERSIONS[0]

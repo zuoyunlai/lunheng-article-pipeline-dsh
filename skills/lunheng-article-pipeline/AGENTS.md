@@ -1,8 +1,8 @@
-> 版本：v19.27.25（DSH bundle 插件）
+> 版本：v19.27.26（DSH bundle 插件）
 
 # AGENTS.md — 论文流水线操作手册
 
-> **DSH 说明**：本手册为 DSH 原生手册。所用工具：subagent / list_agents / send_message / web_search / web_fetch / todo_write / pwsh / edit / write 等；结构性差异见 `SKILL.md`「🔧 DSH 环境说明」。
+> **DSH 说明**：本手册为 DSH 原生手册。所用工具：subagent / list_agents / send_message / web_search / web_fetch / todo_write / pwsh / edit / write 等；结构性差异见 `SKILL.md`「🔧 DSH 环境说明」。**计划工具以当前会话清单为准**：有 `todo_write` 用它；若宿主启用 Timeline 而无 `todo_write`，按该节映射用 `timeline_tree` 建树、`timeline_tasks` 更新、`timeline_pull` 收口。
 
 ## 启动时必读
 

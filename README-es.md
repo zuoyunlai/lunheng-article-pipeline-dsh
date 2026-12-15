@@ -18,7 +18,7 @@
 
 </div>
 
-> 版本：v19.27.25（DSH bundle：package.json + cordis.patch.yml + lib/index.js）
+> 版本：v19.27.26（DSH bundle：package.json + cordis.patch.yml + lib/index.js）
 
 > Un bundle de DeepSeek Harness (DSH) que registra **dos skills de agente bajo demanda**: `lunheng-article-pipeline` (la pipeline principal de 9 roles) y `lunheng-commands` (un envoltorio fino que expone 13 atajos `/lunheng -X` (2 comandos del host (status / stats) + 11 atajos del skill): draft / resume / cite / audit / journal / ppt / history / rollback / status / stats / gate / abort / help; **sin rol nuevo y sin ítem nuevo de la puerta M**; véase `skills/lunheng-commands/SKILL.md`). La skill principal convierte la producción de textos largos —artículos académicos, análisis sectorial, comentario económico y artículos extensos— en una **pipeline de 9 roles con intervención humana**.
 
@@ -133,7 +133,7 @@ La capa patch hace dos cosas: **inserta una fila para este paquete** (`- id: lun
 Las versiones se publican **solo por tag**; `npm publish` local está prohibido (evita las puertas de CI y la procedencia OIDC, y una versión npm nunca se puede sobrescribir).
 
 ```sh
-git tag v19.27.25 && git push origin v19.27.25   # un tag por push (GitHub: >3 tags en un push no dispara workflow)
+git tag v19.27.26 && git push origin v19.27.26   # un tag por push (GitHub: >3 tags en un push no dispara workflow)
 # publish.yml ejecuta: puerta 1 consistencia → puerta 2 empaquetado → puerta 3 higiene → puerta 4 humo del paquete → tests
 #   → tag/versión iguales → guarda de idempotencia → OIDC publish --provenance --tag dsh → auditoría posterior
 ```
@@ -164,7 +164,7 @@ Un directorio simple no declara `dsh.bundle`, así que `dsh plugin add` solo lo 
 | Elemento | Requisito |
 |---|---|
 | DSH (versión de producto) | `dsh` CLI disponible; las filas `- insert:` del bundle necesitan **DSH 5.5.0+ versión de producto** — nota: `dsh` se distribuye en dos líneas de versión paralelas, una **línea de producto** (semver, p.ej. `5.5.0`) y la **línea npm** `@deepseek-ai/dsh` (tags prerelease, p.ej. `0.1.7-rc.2`); **no son intercambiables** |
-| `@deepseek-ai/dsh` (versión npm) | `peerDependencies` declara `>=0.1.2-rc.1 <0.3.0`; **CI prueba `0.1.7-rc.2` y `0.2.1-rc.2`** (matriz `install-smoke` en `ci.yml`); otras versiones dentro del rango (p. ej. `0.2.0-rc.x`, `0.1.3`–`0.1.6`) están **declaradas, no verificadas** |
+| `@deepseek-ai/dsh` (versión npm) | `engines.dsh` y `peerDependencies` declaran `>=0.1.2-rc.1 <0.4.0`; **CI prueba `0.1.7-rc.2`, `0.2.1-rc.2` y `0.3.0-rc.2`** (matriz `install-smoke` en `ci.yml`); `0.3.0-rc.2` también pasó `host-contract-probe` a nivel de artefacto (app.asar, 15/15) y se observó en ejecución en Desktop; otras versiones dentro del rango (p. ej. `0.3.0` final, otros rc `0.3.x`, `0.2.0-rc.x`, `0.1.3`–`0.1.6`) están **declaradas, no verificadas** |
 | Node | `^22.19.0 \|\| >=24.0.0` (mínimo de DSH; ver `engines` en `package.json`) |
 | pnpm | Necesario para instalar/desinstalar (`dsh plugin` delega en pnpm) |
 | Plataforma | Windows / macOS / Linux (scripts sin dependencias) |

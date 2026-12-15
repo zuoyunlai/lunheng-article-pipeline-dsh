@@ -214,7 +214,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dsh: ['0.1.7-rc.2', '0.2.1-rc.2']
+        # v19.27.26：新增 0.3.0-rc.2 leg（与 VERIFIED_HOST_VERSIONS 最新项对齐；本机已用 app.asar 产物跑通 host-contract-probe）
+        dsh: ['0.1.7-rc.2', '0.2.1-rc.2', '0.3.0-rc.2']
     name: install-smoke (${{ matrix.dsh }})
     runs-on: ubuntu-latest
     steps:

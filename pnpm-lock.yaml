@@ -18,13 +18,13 @@ importers:
   .:
     dependencies:
       '@deepseek-ai/dsh':
-        specifier: '>=0.1.2-rc.1 <0.3.0'
+        specifier: '>=0.1.2-rc.1 <0.4.0'
         version: 0.1.2-rc.1(47ba81d6d741ff3b21a83dd2094d7c64)
       '@deepseek-ai/dsh-tool-subagent':
-        specifier: '>=0.1.2-rc.1 <0.3.0'
+        specifier: '>=0.1.2-rc.1 <0.4.0'
         version: 0.1.2-rc.1(9e64b1cab8e9a7136581e8aba6fd4935)
       '@deepseek-ai/dsh-tools':
-        specifier: '>=0.1.2-rc.1 <0.3.0'
+        specifier: '>=0.1.2-rc.1 <0.4.0'
         version: 0.1.2-rc.1(d0fa177dedc98c68de99600c4e2ac332)
 
 packages:
