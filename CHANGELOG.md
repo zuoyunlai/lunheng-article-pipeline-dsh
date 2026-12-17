@@ -2,6 +2,19 @@
 
 本文件记录 DSH bundle（lunheng-article-pipeline）的版本历史。DSH 版独立维护、独立版本线：**v17.0.0 起版本号 = 纯语义化版本，迭代号进 major**（`2.5.2-dsh.17` → `17.0.0` → `18.0.0`；历史 `-dsh.N` 段见下）。方案变更理由与映射见 `## 17.0.0` 段。
 
+## 19.27.27 — 2026-12-17
+
+<!-- 行为变更 2 条 | 锚点 = CHANGELOG.md § 19.27.27（星标请求：插件详情页常驻仓库链接 + 首个项目定稿后一次性 star 提示） -->
+
+> **主题**：星标请求（主人 2026-12-17 采纳「A+C 组合」）。**一句话**：只在「主动打开插件详情页」与「第一份稿子真的交付完」两个时刻请求 star——**只问一次、关掉永不出现、不查是否已 star、客户端零外发请求**。
+
+- **① 插件详情页常驻一行（A 面）**：`plugins.detail.section` 的 `PluginInfo` 增加一行「如果论衡帮你省了时间，欢迎去仓库点个 star：GitHub 仓库」。只有主动打开该插件详情页的人才看得到，属**零打扰**曝光；非本包详情页仍渲染空（既有边界不变）。
+- **② 运行面板一次性提示（C 面）**：新增 `StarAsk`。出现条件三条**同时**成立：当前项目 `artifacts.hasFinal === true`（真的交付完了，此时主人刚拿到价值）、宿主 `/ping` 回了仓库地址、`localStorage` 无 `lunheng.star.asked` 标记。**首次渲染即写标记**，此后任何一次挂载都不再渲染（刻意不做「N 天后再问一次」那类反复提醒）；「先不用」只收起当次。
+- **地址单源与门禁（配套）**：新增 `lib/pkg-version.mjs` 的 `readPackageRepo()` / `normalizeRepoUrl()`——从随包 `package.json#repository` 归一化（`git+https://….git` → `https://…`；`git@` / `ssh` / `file` / 空 → `null`，宁可不显示也不拼坏地址），由宿主经 `/ping` 与 `/plugin-info` 下发；**客户端半边仍无任何 http(s) 绝对地址**（既有「零外部引用」棘轮不改，链接只走 `<a target=_blank rel=noreferrer>`）。`/plugin-info` 的四键白名单从 `{config,loadedVersion,onDiskVersion}` 扩为再加 `repo`，且逐键钉死（多出第五键即红）。`tests/panel.test.mjs` 新增 5 条用例（单源归一化 / StarAsk 一次性 / 关闭语义 / 面板 gating / 详情页链接）；zh-en 五键由既有双语平衡门覆盖。
+- **刻意不做（边界）**：不查「是否已 star」（那要打 GitHub API = 新增外发面 + 凭据，与只读面板边界冲突）；不做「star 后解锁」这类胁迫式设计；不把推广塞进 `/lunheng` 命令输出（命令结果是模型读的结构化返回值，多一行推广等于每轮多 token、并污染 `/lunheng-status` 的薄壳语义）。
+
+**验证**：全量回归 **1272/1272 通过**（runner 计 1274 条 = 1272 通过 + 2 个带理由跳过；`skipped ≠ 通过`）；面板契约 `tests/panel.test.mjs` **73/73**（新增 5 条星标用例全绿）；门 1-4 块 exit 0（一致性 93 个 `.md` + `cordis.patch.yml`/`examples` **0 漂移**；打剖面 `STRICT_WARN=1` 11 项通过 0 失败 3 项登记 skip；卫生门全绿；`derive-facts --check` 对账通过）；`no-write-check` exit 0（全量套 + 四门逐步骤快照无改盘）；`host-contract-probe` exit 0。本批**只动 UI 面与文档**：`lib/index.js` 的 H2/H3/H4 接缝与 `cordis.patch.yml` 三档 subagent 行一字未改，宿主契约不受影响。
+
 ## 19.27.26 — 2026-12-15
 
 <!-- 行为变更 4 条 | 锚点 = CHANGELOG.md § 19.27.26（DSH 0.3.0-rc.2 兼容修订批：原生工具随包 defineTool 兜底 / 0.3 线宿主证据与走廊 / backgroundMode·modelSelectionSettings 死键收口 / Timeline 计划工具映射） -->

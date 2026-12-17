@@ -101,10 +101,14 @@ test('面板：/plugin-info 不再读宿主 env / profile（v19.27.24 收窄读�
     const ctx = mkCtx(d, sink)
     registerPanel(ctx, { panel: true }, () => {})
     const info = body(call(ctx, '/lunheng-panel/plugin-info'))
+    // v19.27.27（星标请求·A 面）：第四键 `repo` 是**新增的合法键**——它来自随包
+    //   `package.json#repository`（经 `readPackageRepo()` 归一化），属本包**自描述的静态公开地址**，
+    //   不在 v19.27.24 收窄的「宿主 env / profile」两类里。故本门改为「四键白名单」，
+    //   但**仍逐个钉死**：多出第五个键即红（防止将来又从这里外泄环境信息）。
     assert.deepEqual(
       Object.keys(info).sort(),
-      ['config', 'loadedVersion', 'onDiskVersion'],
-      `plugin-info 只允许回版本与 Config 实况，实得 ${Object.keys(info).join(' / ')}`,
+      ['config', 'loadedVersion', 'onDiskVersion', 'repo'],
+      `plugin-info 只允许回版本 / Config 实况 / 随包仓库地址，实得 ${Object.keys(info).join(' / ')}`,
     )
     for (const gone of ['tiers', 'providers', 'providersError', 'envWarnings']) {
       assert.equal(info[gone], undefined, `${gone} 属宿主环境/profile 读面，v19.27.24 起不得回吐`)
@@ -2167,4 +2171,139 @@ test('面板：Host 校验放行 IPv4 / 主机名 / IPv6 回环，拒绝非回�
   for (const h of ['evil.example:8765', '[::2]:8765', '10.0.0.1:8765']) {
     assert.equal(callHost(h).code, 403, `非回环 Host 必须拒绝：${h}`)
   }
+})
+
+// ── v19.27.27（星标请求）：插件详情页常驻仓库链接 + 首个项目定稿后**一次性** star 提示 ──────────
+// 设计边界（本段每条断言各对应一条）：① 地址**单源** = 随包 `package.json#repository`，
+//   客户端零绝对地址（既有棘轮继续管）；② 提示只在「已定稿 + 有 repo + 没问过」时出现；
+//   ③ **只问一次**：首次渲染即写标记，重载后不再出现；④ 不查 star 状态（无外发请求）。
+
+test('星标请求（v19.27.27）：仓库地址单源 = package.json#repository 归一化值', async () => {
+  const { normalizeRepoUrl } = await import('../lib/pkg-version.mjs')
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+  const raw = typeof pkg.repository === 'string' ? pkg.repository : (pkg.repository && pkg.repository.url)
+  const want = normalizeRepoUrl(raw)
+  assert.ok(want && want.startsWith('https://'), 'package.json 必须给出可点开的 http(s) 仓库地址')
+  assert.ok(!want.endsWith('.git'), '归一化后不得保留 `.git` 克隆后缀（那是 git clone 地址，不是仓库页）')
+
+  const d = tmp()
+  try {
+    mkProject(d)
+    const sink = {}
+    const ctx = mkCtx(d, sink)
+    registerPanel(ctx, { panel: true }, () => {})
+    assert.equal(body(call(ctx, '/lunheng-panel/ping')).repo, want, '/ping 的 repo 必须与 manifest 同源')
+    assert.equal(body(call(ctx, '/lunheng-panel/plugin-info')).repo, want, '/plugin-info 的 repo 同上')
+  } finally { rmSync(d, { recursive: true, force: true }) }
+
+  // 归一化口径（纯函数）：只接受 http(s)；ssh / file / 空 / 非字符串一律 null（宁可不显示，也不拼坏地址）
+  assert.equal(normalizeRepoUrl('git+https://github.com/x/y.git'), 'https://github.com/x/y')
+  assert.equal(normalizeRepoUrl('https://github.com/x/y'), 'https://github.com/x/y')
+  assert.equal(normalizeRepoUrl('https://github.com/x/y/'), 'https://github.com/x/y')
+  assert.equal(normalizeRepoUrl('git@github.com:x/y.git'), null, 'ssh 形态浏览器打不开 → null')
+  assert.equal(normalizeRepoUrl('ftp://x/y'), null)
+  assert.equal(normalizeRepoUrl(''), null)
+  assert.equal(normalizeRepoUrl(null), null)
+})
+
+/** 在元素树里按谓词找节点（桩的 `tree()` 只给树，不给字符串化后的 props；children 可能嵌套数组）。 */
+function findNode (node, pred) {
+  if (!node) return null
+  if (Array.isArray(node)) {
+    for (const k of node) {
+      const hit = findNode(k, pred)
+      if (hit) return hit
+    }
+    return null
+  }
+  if (typeof node !== 'object') return null
+  if (pred(node)) return node
+  const kids = Array.isArray(node.children) ? node.children : []
+  for (const k of kids) {
+    const hit = findNode(k, pred)
+    if (hit) return hit
+  }
+  return null
+}
+
+const STAR_TEXT = /点个 star/
+
+test('星标请求（v19.27.27）：StarAsk 渲染链接与关闭按钮，并在首次渲染就写下「已问过」标记', async () => {
+  const savedByKey = {}
+  const h = makeReactStub()
+  const mod = await loadClient(h, { savedByKey })
+  const REPO = 'https://github.com/x/y'
+  const text = h.render(mod.__panel.StarAsk, { repo: REPO })
+  assert.match(text, STAR_TEXT, '提示文案必须出现（内置中文兜底，宿主无 locale 也照样可用）')
+  const link = findNode(h.tree(), (n) => n.type === 'a')
+  assert.ok(link, '必须渲染一个 <a>（跳浏览器），而不是换成 modal / 后台请求')
+  assert.equal(link.props.href, REPO, '链接地址必须来自宿主下发（客户端不写死）')
+  assert.equal(link.props.target, '_blank')
+  assert.equal(link.props.rel, 'noreferrer', '外链必须带 rel=noreferrer')
+  assert.equal(savedByKey['lunheng.star.asked'], '1', '首次渲染即写「已问过」标记（不靠主人点关闭）')
+  assert.ok(findNode(h.tree(), (n) => n.type === 'button'), '必须给一个「先不用」的关闭按钮')
+
+  // 重载（同一 localStorage、全新组件实例）→ 不再出现（真的只问一次）
+  const h2 = makeReactStub()
+  const mod2 = await loadClient(h2, { savedByKey })
+  assert.equal(h2.render(mod2.__panel.StarAsk, { repo: REPO }), '', '问过一次后重载必须不再渲染（不做「N 天后再问」）')
+})
+
+test('星标请求（v19.27.27）：关闭按钮只收起当次，不改变「只问一次」的语义', async () => {
+  const savedByKey = {}
+  const h = makeReactStub()
+  const mod = await loadClient(h, { savedByKey })
+  h.render(mod.__panel.StarAsk, { repo: 'https://github.com/x/y' })
+  const btn = findNode(h.tree(), (n) => n.type === 'button')
+  btn.props.onClick()
+  assert.equal(h.render(mod.__panel.StarAsk, { repo: 'https://github.com/x/y' }), '', '点了「先不用」后当次即收起')
+})
+
+test('星标请求（v19.27.27）：面板里只在「已定稿 + 有 repo」时出现；缺 repo 一律不出现', async () => {
+  const REPO = 'https://github.com/x/y'
+  const firedSnapshot = Object.assign({}, SNAPSHOT, {
+    artifacts: Object.assign({}, SNAPSHOT.artifacts, { hasFinal: true }),
+  })
+  const drive = async (ping) => {
+    const h = makeReactStub()
+    const es = []
+    const mod = await loadClient(h, {
+      fetch: fetchStub({
+        '/ping': () => okJson(ping),
+        '/projects': () => okJson({ root: '/w', projects: [{ name: 'p1', hasFinal: true }] }),
+        '/snapshot': () => okJson(firedSnapshot),
+      }),
+      onES: (e) => es.push(e),
+    })
+    for (let i = 0; i < 6; i++) { h.render(mod.__panel.Panel, { ctx: null }); await new Promise((r) => setTimeout(r, 0)) }
+    if (es[0]) es[0].listeners.snapshot({ data: JSON.stringify(firedSnapshot) })
+    let text = ''
+    for (let i = 0; i < 3; i++) { text = h.render(mod.__panel.Panel, { ctx: null }); await new Promise((r) => setTimeout(r, 0)) }
+    return text
+  }
+  const withRepo = await drive({ ok: true, version: '19.27.27', roots: ['/w'], repo: REPO })
+  assert.match(withRepo, STAR_TEXT, '已定稿且宿主给了仓库地址时必须出现一次')
+  const noRepo = await drive({ ok: true, version: '19.27.27', roots: ['/w'] })
+  assert.ok(!STAR_TEXT.test(noRepo), '宿主没给 repo 时不得出现（客户端不写死地址、也不拼坏链接）')
+})
+
+test('星标请求（v19.27.27）：插件详情页 section 渲染常驻仓库链接（零打扰的 A 面）', async () => {
+  const REPO = 'https://github.com/x/y'
+  const h = makeReactStub()
+  const mod = await loadClient(h, {
+    fetch: fetchStub({
+      '/plugin-info': () => okJson({ loadedVersion: '19.27.27', onDiskVersion: '19.27.27', config: {}, repo: REPO }),
+    }),
+  })
+  const subject = { kind: 'bundle', pkg: { name: 'lunheng-article-pipeline' } }
+  let text = ''
+  for (let i = 0; i < 3; i++) { text = h.render(mod.__panel.PluginInfo, { subject }); await new Promise((r) => setTimeout(r, 0)) }
+  assert.match(text, /star/, '详情页必须出现 star 请求那一行')
+  const link = findNode(h.tree(), (n) => n.type === 'a')
+  assert.ok(link, '必须是可点的链接（不是一行死文字）')
+  assert.equal(link.props.href, REPO)
+  assert.equal(link.props.rel, 'noreferrer')
+
+  // 别人家的插件页不渲染本包信息（既有边界不变）
+  assert.equal(h.render(mod.__panel.PluginInfo, { subject: { kind: 'bundle', pkg: { name: 'other-plugin' } } }), '', '非本包详情页必须渲染空')
 })

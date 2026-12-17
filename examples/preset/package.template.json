@@ -1,6 +1,6 @@
 {
   "name": "lunheng-preset-tiered",
-  "version": "19.27.26",
+  "version": "19.27.27",
   "private": true,
   "description": "论衡分档 preset bundle：把 subagent_retrieval / strong / audit 三档收进 preset 层（可选安装）。",
   "type": "module",
