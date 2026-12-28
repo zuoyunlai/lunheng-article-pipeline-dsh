@@ -1,11 +1,11 @@
 ---
 name: "lunheng-article-pipeline"
-version: "19.27.27"
-description: "论衡 v19.27.27：DSH 原生多 Agent 深度长文流水线（学术论文/商业评论/行业分析/公众号）。9 个独立角色 T1-T9 + 主控；三角验证 + M 门 + G 审计 + 修订回环三环 + 期刊匹配 + auto_cite + 内嵌 13 个 /lunheng 斜杠命令。适用 ≥2000 字、证据可追溯的长文（4 人在环、数小时）；不适用 <2000 字短文、文学创作、理工科论文、营销软文、缺一手数据。"
+version: "19.27.28"
+description: "论衡 v19.27.28：DSH 原生多 Agent 深度长文流水线（学术论文/商业评论/行业分析/公众号）。9 个独立角色 T1-T9 + 主控；三角验证 + M 门 + G 审计 + 修订回环三环 + 期刊匹配 + auto_cite + 内嵌 13 个 /lunheng 斜杠命令。适用 ≥2000 字、证据可追溯的长文（4 人在环、数小时）；不适用 <2000 字短文、文学创作、理工科论文、营销软文、缺一手数据。"
 whenToUse: "「何时该用」与「何时不该用」的完整判据已并入 description（v18.0.5：官方目录只渲染 name + description，本字段对模型不可见，保留仅供工具链与维护者阅读）。"
 ---
 
-> 版本：v19.27.27（DSH bundle 插件）
+> 版本：v19.27.28（DSH bundle 插件）
 > **逐版明细与历史成因外移（CTX-1）**：本文件只留**现行口径**；逐版明细与成因在**仓库根 `CHANGELOG.md`** 同名版本段——该文件**不在随包目录内**（npm 发布物与纯技能目录部署都没有它），读不到就跳过，**不要当成断链**。
 > **v2.5.2-dsh.8 角色语义定案（主人指令）**：**9 个角色 T1-T9 各自独立、不可相互替代**——T8 终检不是「主控兼做的杂活」而是独立角色（有独立角色卡），只是执行者由主控担任（**主控 = T0 调度 + T8 终检执行双重身份**），不 spawn 子代理；**T9 审稿启用与否按 [`references/_shared/文类档案.md`](references/_shared/文类档案.md)**（`academic-cn/-hum/-case` 必选不可关、`lit-review` 可选、其余默认不选；v18.75.0 由旧「默认选中」改）。
 
@@ -18,12 +18,13 @@ whenToUse: "「何时该用」与「何时不该用」的完整判据已并入 d
 | 能力 | DSH 原生工具 | 说明 |
 |---|---|---|
 | 子代理编排 | `subagent` / `subagent_fork` / `list_agents` | 后台派发、可续接；`subagent_fork` 继承本会话上下文 |
-| 并行编排（可选） | `workflow` | Phase 1 三方检索可改用 workflow 一条脚本编排，主控只拿结构化结果；**仅主控显式选择、不默认替换 subagent**（配方 `examples/workflow/phase1-retrieval.md`；四道人在环/闸门方向决策/T7 打回留主控）。**可用性判据**：该工具由 `@deepseek-ai/dsh-tool-workflow` 提供，宿主未必挂载——**只有会话工具清单里出现 `workflow` 才可用**（2026-11-14 实测本机未挂载） |
 | 计划与任务 | `todo_write`（无则 `timeline_tree` / `timeline_tasks` / `timeline_pull`） | 计划与任务跟踪；以当前会话工具清单为准 |
 | 检索与抓取 | `web_search` / `web_fetch` | 引擎与可用性按 DSH 会话配置 |
 | 文件读写 | `read` / `write` / `edit` | 结构化文件操作 |
 | 命令/脚本 | `pwsh`（本机 Windows；当前预设提供） | 主流程为**受限 shell**（可按需执行随包脚本与有限验证命令，其余须经主人同意）（命令执行口径真源 = `references/glossary.md` §shell 使用）；Linux 上为 `bash`——**具体工具集以当前会话工具清单为准** |
 | 图像生成 | 无内置 → SVG 矢量风 / 主人投喂 | 可另配图像生成 MCP（如 MiniMax `image-01`） |
+
+> **并行编排**：宿主 0.3.0-rc.4 起不再提供 `workflow` / `ralph` 工具（升级指南 v0.3.0-rc.3），本技能不提供 workflow 配方；Phase 1 三方检索统一用 `subagent` 三方真并行。
 
 **结构性要点（DSH 原生）**：
 1. **技能级工具白名单/denied 在 DSH 无效**：工具集由 Agent 预设决定；文档提到的工具以当前会话预设为准（本机 standard 预设实测含 read / write / edit / web_search / web_fetch / todo_write / subagent / subagent_fork / list_agents / pwsh 等；**预设不同则工具集不同，勿假定某工具必然存在**）。
@@ -33,7 +34,7 @@ whenToUse: "「何时该用」与「何时不该用」的完整判据已并入 d
 4. **「（检查）」占位符**：发布包中 shell 示例被净化剥离为「（检查）」——按「人类 host shell 验证示例」处理（`read` 全文 + LLM 推理模拟判定）。**证据包 sha256 一律取 `final/证据包/manifest.json` 实值，主人不参与回填**（2026-09-29 主人授权修订 EXEC-1；见 `_shared/M-Gate-Algorithm.md` §M-Exist-2）。
 5. **角色体系**：**9 个独立角色 T1-T9 互不可替代**（T1-T3 检索 / T4-T5 加工 / T6-T9 防御）；T8 终检独立角色、由主控 T0 亲执行；T9 审稿**启用按文类档案**（`academic-cn/-hum/-case` **必选**、`lit-review` 可选、其余默认不选）。
 6. **包形态**：本包为 DSH bundle（`cordis.patch.yml` 的**自注册行 `- id/name: lunheng-article-pipeline` 不能删**，删了入口不加载、技能注册不上）；部署形态 / 包面自检见 `AGENTS.md` §包形态。
-7. **DSH 能力面集成**：**已落地**——门禁脚本→原生工具（读取与校验只读；`lunheng_m_gate` 传 `report` 时写门报告且受路径围栏）、机制文件写保护→`ctx.tools.guard()`、进展自查→`/lunheng-status`。**仍未启用（按需）**——Phase 内并行→`workflow`、分档工具行→agent preset、状态机→`goals`/`planMode`：契约与**边界**见 [`references/_shared/DSH-集成方案.md`](references/_shared/DSH-集成方案.md)（人在环节点与闸门决策**不得**交给 workflow / 子代理）。
+7. **DSH 能力面集成**：**已落地**——门禁脚本→原生工具（读取与校验只读；`lunheng_m_gate` 传 `report` 时写门报告且受路径围栏；宿主 `tools` 服务晚到时由 `ctx.inject` 等就绪后注册）、机制文件写保护→`ctx.tools.guard()`、进展自查→`/lunheng-status`。**仍未启用（按需）**——分档工具行→agent preset、状态机→`goals`/`planMode`；D2 workflow 配方已废止（宿主不再提供 `workflow` 工具）。契约与**边界**见 [`references/_shared/DSH-集成方案.md`](references/_shared/DSH-集成方案.md)（人在环节点与闸门决策**不得**交给子代理）。
 
 > **快速开始**：[`QUICKSTART.md`](QUICKSTART.md)｜**核心概念（单一真源）**：[`references/glossary.md`](references/glossary.md)｜**自用术语与文档约定**：[`references/glossary.md` §十二](references/glossary.md)。
 
@@ -92,7 +93,7 @@ whenToUse: "「何时该用」与「何时不该用」的完整判据已并入 d
 
 ## ⚡ 启动速查表
 
-- 版本：v19.27.27｜角色：T0 主控（= T8 终检执行者）＋ T1 文献 / T2 数据 / T3 案例 / T4 分析 / T5 写作 / T6 批判 / T7 审计 / T8 终检（主控亲执行）/ T9 审稿（启用按文类档案：`academic-cn/-hum/-case` 必选，其余默认不选）
+- 版本：v19.27.28｜角色：T0 主控（= T8 终检执行者）＋ T1 文献 / T2 数据 / T3 案例 / T4 分析 / T5 写作 / T6 批判 / T7 审计 / T8 终检（主控亲执行）/ T9 审稿（启用按文类档案：`academic-cn/-hum/-case` 必选，其余默认不选）
 - Phase：**主干 6 步 = S1 定题与授权 → S2 检索 → S3 分析与大纲 → S4 写作与批判 → S5 审计与终检 → S6 交付**（**主干 + 挂件两层模型**）；挂件（`挂件@S` 声明触发条件/产物/豁免）：查池@S1 → 补检索@S2 → 大纲人闸@S3 → 洞察人闸@S4 → 批判@S4 → 修订回环@S5 → 配图@S5 → G14 终闸@S5 → 审稿@S5。**兼容别名（至少保留一个 major 版本，旧编号不改写）**：0→0.5 查池→1→1.5 补检索→2→2.5 大纲→3→3.5 洞察→3.6 批判→4→4.2 修订→4.5 配图→4.6 G14→4.7 审稿→5。
   > **兼容别名说明**：上行的旧小数编号是**纯别名**——`agents-log.md` / `status.md` / 闸门记录里的旧编号**不改写**；新文档与 `todo_write` 排程用 S1-S6；流水线全景（pipeline-readme）仍是各阶段的详述真源（保留旧编号）。
   > **本行的权威性**：本行是主控排 `todo_write` 的**唯一 Phase 真源**；机检规则 **㉔** 断言「流水线全景出现的 Phase 编号 ⊆ 本行」（上行的别名数字链承担旧编号的白名单职责）。

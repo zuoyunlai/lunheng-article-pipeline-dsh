@@ -23,13 +23,13 @@ importers:
   .:
     dependencies:
       '@deepseek-ai/dsh':
-        specifier: '>=0.1.2-rc.1 <0.4.0'
+        specifier: '>=0.1.2-rc.1 <0.5.0'
         version: 0.1.2-rc.1(dcaa7770ca95dbd6a84e816cc7f2ce73)
       '@deepseek-ai/dsh-tool-subagent':
-        specifier: '>=0.1.2-rc.1 <0.4.0'
+        specifier: '>=0.1.2-rc.1 <0.5.0'
         version: 0.1.2-rc.1(9e64b1cab8e9a7136581e8aba6fd4935)
       '@deepseek-ai/dsh-tools':
-        specifier: '>=0.1.2-rc.1 <0.4.0'
+        specifier: '>=0.1.2-rc.1 <0.5.0'
         version: 0.1.2-rc.1(d0fa177dedc98c68de99600c4e2ac332)
 
 packages:

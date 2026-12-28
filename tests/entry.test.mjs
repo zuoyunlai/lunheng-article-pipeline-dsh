@@ -128,6 +128,44 @@ test('C 组降级：宿主无 tools / commands 服务时，技能仍注册且不
   assert.equal(captured.guards, 0)
 })
 
+test('C 组：tools / commands 服务晚到（ctx.get 暂取不到）→ ctx.inject 等就绪后注册 4 工具 + 写保护 + 2 命令（v19.27.28）', async () => {
+  const mod = await import(pathToFileURL(ENTRY).href)
+  const captured = { registrations: [], tools: [], commands: [], guards: 0, effects: 0 }
+  const waiters = []
+  const ctx = {
+    get() { return undefined }, // 真实 0.4.0-rc.1 桌面 profile 的形态：apply 异步尾段拿不到服务
+    effect(fn) { captured.effects += 1; return fn() },
+    skills: { register(def) { captured.registrations.push(def); return () => {} } },
+    inject(names, cb) { waiters.push({ names, cb }); return () => {} },
+  }
+  mod.apply(ctx)
+  await settle()
+  assert.equal(captured.registrations.length, 2, '技能注册不依赖工具服务')
+  assert.equal(captured.tools.length, 0, '前提：服务未到位前不得带病直接注册')
+  assert.ok(waiters.some((w) => w.names.includes('tools')), '必须通过 ctx.inject([\'tools\']) 等待服务到位')
+  assert.ok(waiters.some((w) => w.names.includes('commands')), '必须通过 ctx.inject([\'commands\']) 等待服务到位')
+  for (const w of waiters) {
+    if (w.names.includes('tools')) {
+      const tools = {
+        register(def) { captured.tools.push(def); return () => {} },
+        guard(fn) { captured.guards += 1; return () => {} },
+      }
+      w.cb({ get: (n) => (n === 'tools' ? tools : undefined) })
+    }
+    if (w.names.includes('commands')) {
+      const commands = { register(def) { captured.commands.push(def); return () => {} } }
+      w.cb({ get: (n) => (n === 'commands' ? commands : undefined) })
+    }
+  }
+  await settle()
+  assert.equal(captured.tools.length, 4, '服务到位后必须注册 4 个原生工具（含按角色名派生的四个定义）')
+  assert.deepEqual(captured.tools.map((t) => t.name).sort(), [
+    'lunheng_char_count', 'lunheng_ethics_sanitize', 'lunheng_handoff_check', 'lunheng_m_gate',
+  ])
+  assert.equal(captured.guards, 1, '写保护 guard 也必须等 tools 服务到位后注册')
+  assert.equal(captured.commands.length, 2, '/lunheng-status 与 /lunheng-stats 必须等 commands 服务到位后注册')
+})
+
 test('C 组：注册 4 个原生工具（m_gate report 可写门报告），规范值可复算（真跑一次 M 门与字数）', {
   // v18.2.6：带探测的条件跳过（不是无条件 skip）。本用例要**真跑随包脚本**，而工具在**测试进程内**
   //   `spawn`（`lib/tools.js` 的 `runScript`），受限 DSH 会话（workspace-write 沙箱）禁止被围栏进程

@@ -1,9 +1,9 @@
 # 论衡 × DSH 能力面集成方案
 
-> 版本：v19.27.27
+> 版本：v19.27.28
 > **用途**：把论衡的既有机制（**随包脚本** / 并行阶段 / 状态机 / 人在环闸门）**对齐 DSH 已有能力面**，替代平行自建。§一–§六 是**实施方案**，§七 是**落地状态表**，§八 是**可选配方**。**脚本清单与数量真源 = `SKILL.md` §执行能力边界 的「随包脚本白名单」行**（本文件不复述数字）。
 > **依据**：DSH 官方文档 `docs/cookbook/adding-a-tool.md`、`docs/tool-execution-pipeline.md`、`docs/subsystems/*.md`、`docs/capability-seams.md`（知识库副本见 `dsh-plugin-guide/references/official-docs/`；行号对快照 commit `d347e703…`）。
-> **当前状态（v18.76.0 对账）**：**C 组 9 项已启用 + 1 项仅配方（C-2）+ D2 workflow 配方已落地（可选）**：原生工具 + `executionMode` 声明 / `ctx.tools.guard()` 写保护 / `/lunheng-status` / 词预算门 / `tools/post-execute` 伦理脱敏自动挂载（命中标记经 `decision.additionalContexts` 送达，v18.76.0 · R1 修复） / `system-prompt/assemble` 钩子 / `examples/preset/agent.cordis.yml` preset 化（**C-9 `file-watcher:change`、C-10 `assistant/chunk`、C-12 `agent/request` 三条死监听器已移除**，见 §七）。**D2（Phase 内并行→`workflow`）配方已落地**（v18.71.0，`examples/workflow/phase1-retrieval.md`，**可选、不默认替换 subagent**，见 §三）。**未做（Backlog）**：**H8** `session-log` 投影 / **H9** `session-query-sqlite` / **H10** `web_profile`（主人 2026-09-30 裁定**不做**）；**H11** `goals` / `jobs`（仍禁接）。
+> **当前状态（v19.27.28 对账）**：**C 组 9 项已启用 + 1 项仅配方（C-2）+ D2 已废止（宿主 0.3.0-rc.4 起移除 `workflow` 工具）**：原生工具 + `executionMode` 声明 / `ctx.tools.guard()` 写保护 / `/lunheng-status` / 词预算门 / `tools/post-execute` 伦理脱敏自动挂载（命中标记经 `decision.additionalContexts` 送达，v18.76.0 · R1 修复） / `system-prompt/assemble` 钩子 / `examples/preset/agent.cordis.yml` preset 化（**C-9 `file-watcher:change`、C-10 `assistant/chunk`、C-12 `agent/request` 三条死监听器已移除**，见 §七）。**D2（Phase 内并行→`workflow`）已废止**（v19.27.28，原配方已删除；Phase 1 统一 `subagent` 三方真并行，见 §三）。**未做（Backlog）**：**H8** `session-log` 投影 / **H9** `session-query-sqlite` / **H10** `web_profile`（主人 2026-09-30 裁定**不做**）；**H11** `goals` / `jobs`（仍禁接）。
 
 ---
 
@@ -14,7 +14,7 @@
 | 平行自建 | DSH 已有能力 | 本轮实测到的代价 |
 |---|---|---|
 | 门禁脚本靠主控 `pwsh` 调用 | `tools` 服务 + `defineTool` | 每次调用都要主控拼命令、解析 stdout、再手写判断；脚本输出无 UI 卡片、无策略钩子 |
-| 并行阶段由主控逐次 `subagent` + 等通知 | `workflowEngine`（`workflow` 工具） | 主控 cacheRead 8.56M（占总 token 大头）；编排不可复现；阶段进度靠 `todo_write` 手工维护 |
+| 并行阶段由主控逐次 `subagent` + 等通知 | `workflowEngine`（宿主已移除 `workflow` 工具） | 历史方案已废止；现统一 `subagent` 三方并行 |
 | `status.md` 状态机 + `todo_write` 计划 | `goals` / `planMode` / `jobs` / `subagents` 服务 | 出现过「子代理并发写 `status.md` 冲突 → 主控 re-read 再 edit」的摩擦 |
 
 **目标不是替换流水线**，而是：**把「机制已被 DSH 原生支持」的部分交回 DSH**，论衡只保留真正独有的部分（9 角色语义、三层防御门、人在环节点）。
@@ -113,9 +113,9 @@ export function apply(ctx, config) {
 
 ---
 
-## 三、方案 D2：Phase 内并行交给 `workflow` 工具
+## 三、方案 D2：Phase 内并行交给 `workflow` 工具（已废止，v19.27.28）
 
-> **状态（v18.71.0）**：**配方已落地**——Phase 1 三方检索的「复制即用」workflow 脚本见 [`examples/workflow/phase1-retrieval.md`](../../../../examples/workflow/phase1-retrieval.md)；`pipeline-readme.md` §派发话术顶部加一行指针、`SKILL.md` 工具映射表加 `workflow` 可选入口。**仍是可选配方、不默认替换 `subagent`**；§3.3 边界与 §3.4 前置（主控显式选择、四道人在环留主控、留痕不变）全部维持。Phase 4.6（G14 终闸）与 Phase 4.7（T9 审稿）**v18.75.0 起已串行**（原「T9∥G14」并行安排废止），涉及 T9 审稿人工判读与 G14 终闸，**未纳入**本配方（保持 subagent 路径）。
+> **状态（v19.27.28）**：**已废止**——DSH 0.3.0-rc.4 起移除 `workflow`/`ralph` 工具（升级指南 v0.3.0-rc.3）。Phase 1 三方检索统一 `subagent` 三方真并行；原 workflow 配方文件已删除。以下为历史设计留档，不再可执行。
 
 ### 3.1 适用与收益
 
@@ -195,18 +195,18 @@ return { gate: 'T2.5', pass: gatePass, literature: lit, data: dat, cases: cas }
 | 后台长任务（检索/审计） | `jobs` | 检索类可注册为 `jobs`，获得统一的后台任务视图与 `job_output` 读取 | 低 |
 | 子代理编排 | `subagents` | 已在使用（`subagent` 工具即该服务的消费者） | 已对齐 |
 | 脚本调用 | `tools` | 见方案 D1 | 中 |
-| 并行阶段 | `workflowEngine` | 见方案 D2 | **高** |
+| 并行阶段 | `workflowEngine`（宿主已移除） | 见方案 D2（已废止） | — |
 | 文件读写 | `fs` | 论衡脚本用 `node:fs` 直读；若要尊重沙箱边界，应改为 `ctx.fs` | 低 |
 
 **判据**：只有当「DSH 服务能提供论衡自己没有的东西」（统一视图 / 策略钩子 / 进度分组 / 结构化结果）时才迁移；**仅仅为了「统一」而迁移会损失论衡已验证的语义**（如 `status.md` 的阶段明细与闸门留痕）。
 
 ---
 
-## 五、落地顺序建议（v18.71.0 更新：D1/D2 已落地，仅 D3 待定）
+## 五、落地顺序建议（v19.27.28 更新：D1 已落地、D2 已废止、仅 D3 待定）
 
 | 批次 | 内容 | 状态 |
 |---|---|---|
-| 1 | **D2**（Phase 1 并行改用 `workflow`） | ✅ **已落地**（v18.71.0，`examples/workflow/phase1-retrieval.md`；Phase 4.6/4.7 未纳入——v18.75.0 起该两阶段已串行） |
+| 1 | **D2**（Phase 1 并行改用 `workflow`） | ❌ **已废止**（宿主 0.3.0-rc.4 起移除 `workflow` 工具；原配方已删除，Phase 1 用 `subagent` 三方并行） |
 | 2 | **D1**（脚本→工具） | ✅ **已落地**（C-1：4 个原生工具；仅 `m_gate report` 可写报告） |
 | 3 | **D3**（`goals` / `planMode` 映射） | ⏸️ **待定**——会动 `status.md` 留痕语义与人在环呈现，需主人单独认可，不在本批范围 |
 
@@ -217,13 +217,13 @@ return { gate: 'T2.5', pass: gatePass, literature: lit, data: dat, cases: cas }
 ## 六、本方案的自我限制
 
 1. **默认不启用**——D1 已落地（4 个原生工具，仅 `m_gate report` 可写报告）；D2 配方可选；D3 未接线。§一–§六为方案，§七为状态真源。
-2. **D1 已真实挂载**（C-1 的 4 个工具在用）；**D2 workflow 配方已写、但脚本本身未真跑过**——依赖 `workflow` 工具与真实项目，首次落地时须主控实测（§3.0 配方）并按本包 `dsh-plugin-dev check` 复核。
+2. **D1 已真实挂载**（C-1 的 4 个工具在用）；**D2 workflow 配方已废止**（宿主已移除 `workflow` 工具，Phase 1 统一 `subagent` 三方并行）。
 3. **D1 会改变 checker 结果**——引入 `@deepseek-ai/*` 后 `manifest-peers` 由「optional 即可」转为「需对齐宿主版本」，属**预期变化**而非回归。
 4. **不替代现有机制**——M 门 / G 清单 / 三层防御是论衡的核心资产，本方案只改「机制如何被调用」，不改「机制检查什么」。
 
 ---
 
-## 七、v18.1.0（C 组）落地状态：**九项已启用 + 一项仅配方（C-2）+ 三项已移除（C-9 / C-10 / C-12）**（v18.60.1 反哺 v3 + v18.61.0 反哺 v4 后；C-12 按 v18.75.1 全量架构审计 R2 移除）、D2 已配方落地（可选，v18.71.0）
+## 七、v18.1.0（C 组）落地状态：**九项已启用 + 一项仅配方（C-2）+ 三项已移除（C-9 / C-10 / C-12）**（v18.60.1 反哺 v3 + v18.61.0 反哺 v4 后；C-12 按 v18.75.1 全量架构审计 R2 移除）、D2 已废止（宿主移除 workflow，v19.27.28）
 
 > **依据**：第三方全量审计 v2 §4「C. 中期偏架构（6 条）」，本轮逐条处置。**官方文档行号**取自 `dsh-plugin-guide/references/official-docs/`（快照 commit `d347e703…`，2026-09-04）。
 

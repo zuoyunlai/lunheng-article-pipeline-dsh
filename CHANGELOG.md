@@ -2,6 +2,18 @@
 
 本文件记录 DSH bundle（lunheng-article-pipeline）的版本历史。DSH 版独立维护、独立版本线：**v17.0.0 起版本号 = 纯语义化版本，迭代号进 major**（`2.5.2-dsh.17` → `17.0.0` → `18.0.0`；历史 `-dsh.N` 段见下）。方案变更理由与映射见 `## 17.0.0` 段。
 
+## 19.27.28 — 2026-12-28
+
+<!-- 行为变更 3 条 | 锚点 = CHANGELOG.md § 19.27.28（DSH 0.4.0-rc.1 兼容修订批：engines <0.5.0 + 0.4.0-rc.1 宿主证据 / 原生工具改 ctx.inject 等服务到位 / 清理已移除 workflow 配方） -->
+
+> **主题**：DSH Desktop 升级到 **0.4.0-rc.1** 后的兼容修订（主人「请依次全部修订」）。**一句话**：先扩宿主走廊并补 0.4.0-rc.1 产物级证据，再把「4 个原生工具、写保护、人类命令在 0.4.0-rc.1 桌面实测缺席」的根因（`ctx.get('tools')` 在 apply 异步尾段拿不到晚到的服务）改为 `ctx.inject` 等服务就绪，最后清理宿主已移除的 `workflow` 可选配方。
+
+- **① 宿主兼容走廊 `<0.4.0` → `<0.5.0` 并补 0.4.0-rc.1 证据**：`package.json` 的 `engines.dsh` 与三条 peer（`@deepseek-ai/dsh` / `dsh-tool-subagent` / `dsh-tools`）上界同步改为 `<0.5.0`（旧上界下 DSH 的 `includePrerelease` 规则放行 0.4.0-rc.1，但 0.4.0 正式版会被判 incompatible 拒载）。按本仓「先证据后放宽」：用 Electron 运行时读 Desktop app.asar 内 0.4.0-rc.1 的 `dsh-tools`（`lib/index.js` + `pipeline.js` + `shared-C64KO75P.js` 等 lib 级产物）/ `dsh-agent-loop` / `dsh-system-prompt` 真产物跑 `probeContracts`，**15 项全绿**（三处派发形态、`materializeFinalResult` 字段白名单、结果深冻、版本）；`host-contract.mjs` 把 `0.4.0-rc.1` 记入 `VERIFIED_HOST_VERSIONS`（`OBSERVED_HOST_VERSIONS` 暂不并入——4 原生工具修复后的桌面重装复核待补）；`.github/workflows/ci.yml` 的 `install-smoke` 矩阵新增 `0.4.0-rc.1` leg；`pnpm-lock.yaml` 三条 specifier 同步；文档口径同步（`docs/installation.md`、`CONTRIBUTING.md`、五语 README）。
+- **② 原生工具 / 写保护 / 人类命令改「等服务就绪再注册」**（实测缺陷，2026-12-28）：0.4.0-rc.1 桌面实测主行/三档行/技能 ×2/`/lunheng-panel/ping` 200/客户端 2 席位 active，但 `cordis_inspect Tool.listTools` 里无任何 `lunheng_*` 工具——旧实现在 `lib/index.js` 的异步尾段直接 `ctx.get('tools')` / `ctx.get('commands')`，服务晚到返回 undefined 后静默 `return []`/`undefined`。现统一经 `whenService('tools'|'commands', …)`：当场能拿到立即安装，拿不到且 `ctx.inject` 可用时用 `ctx.inject([service], …)` 等服务到位再安装（与 `registerPanel` 同一模式），并在确实没有服务时留下可见 warn；新增 `tests/entry.test.mjs` 用例覆盖 `tools`/`commands` 晚到场景（4 原生工具 + guard + 2 命令全注册）。
+- **③ 清理过时 `workflow` 可选配方（宿主 0.3.0-rc.4 起已移除该工具）**：删除 `examples/workflow/phase1-retrieval.md`；`SKILL.md` 工具表移除 `workflow` 可选行并加一行「宿主已移除 workflow/ralph，Phase 1 统一 subagent 三方真并行」；`references/pipeline-readme.md`、`references/agents/07-审计-auditor.md`、`references/_shared/DSH-集成方案.md` 的过时指针/建议同步改为废止说明（D2 小节留作历史设计留档并显式标注已废止）。
+
+**验证**：全量回归 **1488/1488 通过**（runner 计 1491 例 = 1488 通过 + 3 个带理由跳过，0 失败；`skipped ≠ 通过`）；门 1-4 均 exit 0（一致性 93 个 `.md` 文件 + `cordis.patch.yml`/`examples`/`.dsh` 0 漂移；打包面 `STRICT_WARN=1` 11 项通过 0 失败 0 提示 / skip 3 项均在白名单；卫生门全部通过；`pack-smoke` 发布物 223 文件 4444 KB 可装载，且解包目录无 `@deepseek-ai/dsh-tools` 时原生工具由随包实现注册 4 个）；`derive-facts --check` exit 0；`host-contract-probe` exit 0（本机实装 0.1.2-rc.1 15 项）。宿主证据：Electron 运行时读 Desktop app.asar 内 0.4.0-rc.1 的 `dsh-tools`/`dsh-agent-loop`/`dsh-system-prompt` 真产物跑 `probeContracts` **15 项全绿 / 0 errors**；本机 `dsh`（0.4.0-rc.1）隔离 `DSH_HOME` 的 `host-install-smoke.mjs` 实测通过（官方 `dsh plugin add` 安装成功 + profile 合成含本包自注册层；脚本自述边界 = 不含 boot）；定向回归 `tests/entry.test.mjs`（含新增 tools/commands 服务晚到用例）+ `tests/define-tool-fallback.test.mjs` 通过。已知边界：`release-sync-check` 在未发版前会报 `profile 已装 19.27.27 ≠ 源码 19.27.28`（需发布并重装桌面 profile 后才同版；本批不发布不推送）；`0.4.0-rc.1` 暂未并入 `OBSERVED_HOST_VERSIONS`（原生工具修复后的桌面重装运行期复核待补）。
+
 ## 19.27.27 — 2026-12-17
 
 <!-- 行为变更 2 条 | 锚点 = CHANGELOG.md § 19.27.27（星标请求：插件详情页常驻仓库链接 + 首个项目定稿后一次性 star 提示） -->
