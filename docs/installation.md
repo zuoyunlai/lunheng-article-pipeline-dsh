@@ -9,7 +9,7 @@
 #    ⚠️ **务必钉版本**：不写 `@<版本>` 时，装到哪个版本取决于本机包管理器**当时**的解析状态。
 #    实测过一次：同一条命令装到 **18.15.0**，而 registry 上的 `latest` 已是 18.20.4 —— 差了五个小版本，
 #    且按下面流程走下去**没有任何一步能让人察觉**。版本真源只有一处：`npm view lunheng-article-pipeline version`。
-dsh plugin --profile <profile> add lunheng-article-pipeline@19.27.28
+dsh plugin --profile <profile> add lunheng-article-pipeline@19.27.29
 
 # 1b) **核对装到的版本**（钉了版本也值得跑一次——它读的是 profile 里**实际落盘**的 package.json）
 node -e "console.log(require('<DSH_HOME>/profiles/<profile>/node_modules/lunheng-article-pipeline/package.json').version)"
@@ -37,7 +37,7 @@ node -e "console.log(require('<DSH_HOME>/profiles/<profile>/node_modules/lunheng
    - `0.1.2-rc.1`（本仓 lockfile 实装 + 全量回归测试）与 `0.1.7-rc.2`（CI 的 `loader-smoke` 第一 leg）；
    - `0.2.1-rc.2`：CI 的 `install-smoke` leg 用真实 `dsh plugin add` 装载，并用 `host-contract-probe` 对 app.asar 内产物核对三处派发点与 `materializeFinalResult` 字段白名单（与 0.1.2 **逐字同形**）；`0.2.2-rc.3` / `0.2.2-rc.5` 为运行期实测（`OBSERVED_HOST_VERSIONS`）。
    - `0.3.0-rc.2`（DSH Desktop 2026-12-15 升级目标）：v19.27.26 用 Electron 运行时读 app.asar 内产物跑 `host-contract-probe` **15 项全绿**，入 `VERIFIED_HOST_VERSIONS` 并在 CI `install-smoke` 矩阵新增该 leg。运行期实测：主行/三档行 active、技能 ×2 在册、H4 注入、`/lunheng-panel/ping` 200、客户端 3 席位 active；4 个原生工具由随包 `defineTool` 兼容实现补回。
-   - `0.4.0-rc.1`（DSH Desktop 2026-12-28）：v19.27.28 用 Electron 运行时读 app.asar 内产物跑 `host-contract-probe` **15 项全绿**，入 `VERIFIED_HOST_VERSIONS` 并在 CI `install-smoke` 矩阵新增该 leg；运行期实测主行/三档行 active、技能 ×2 在册、H4 注入、`/lunheng-panel/ping` 200、客户端 2 席位 active（4 个原生工具在 19.27.27 缺席，本批改 `ctx.inject` 等服务到位后注册，桌面重装复核待补）。
+   - `0.4.0-rc.1`（DSH Desktop 2026-12-28）：v19.27.28 用 Electron 运行时读 app.asar 内产物跑 `host-contract-probe` **15 项全绿**，入 `VERIFIED_HOST_VERSIONS` 并在 CI `install-smoke` 矩阵新增该 leg；运行期实测主行/三档行 active、技能 ×2 在册、H4 注入、`/lunheng-panel/ping` 200、客户端 2 席位 active；4 个原生工具在 19.27.27 缺席 → 19.27.28 改 `ctx.inject` 等服务到位后注册，桌面重装实测 4 工具与三档 subagent 均真见（v19.27.29 补记 `OBSERVED_HOST_VERSIONS`，并修面板对 0.4.0 工作区环境模型的根读取）。
    **声明区间仍宽于实测证据**：区间内的 `0.3.0` 正式版、其余 `0.3.x` rc、`0.2.0-rc.x`、`0.1.3`–`0.1.6` 等未逐一装载；落在未测档位时先跑 `node scripts/host-contract-probe.mjs` 与 `node scripts/host-install-smoke.mjs` 自证。
    已知不兼容：`0.1.5-rc.2` / `rc.3` 的 `dsh-app-boot` 在 profile 的 `patchReload: "live"`（`dsh plugin add` 生成的默认值）且无 HMR 时会抛 `requires the Cordis HMR service` → **headless 启动必红**，与本包代码无关（`pack` / `install` / `dump-config` 三个前置子步全过）。规避：用 `0.1.7-rc.2` 及以上，或避开 headless 启动路径。
    > **v19.6.1（审计 P2-20）处置**：**刻意不收窄区间**——下限 `0.1.2-rc.1` 是 lockfile 解析值且全量测试通过，收窄会把**实际可用**的旧宿主一并拒之门外（假拒绝）；专挑已知两版排除又只是把它们刻进声明。**收口走「扩证据」**：v19.11.1 已把 `0.2.1-rc.2` 实测并入 `VERIFIED_HOST_VERSIONS` 白名单，并给 CI 增 `install-smoke` 的 0.2.1 leg；见三次复审报告 §三.3 定案 1。

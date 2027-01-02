@@ -28,7 +28,7 @@ delete process.env.LUNHENG_PANEL
 const PANEL_STATUS_FILE = join(tmpdir(), 'lunheng-panel-status.json')
 const readPanelStatus = () => JSON.parse(readFileSync(PANEL_STATUS_FILE, 'utf8'))
 import { tmp } from './_fixtures.mjs'
-import { registerPanel, handlePanelRequest, lightSnapshot, listProjects, panelRoots, writePanelStatus, PANEL_ROUTE, PANEL_HEARTBEAT_MS } from '../lib/panel.mjs'
+import { registerPanel, handlePanelRequest, lightSnapshot, listProjects, panelRoots, panelRootsInfo, writePanelStatus, PANEL_ROUTE, PANEL_HEARTBEAT_MS } from '../lib/panel.mjs'
 
 const ROOT = join(import.meta.dirname, '..')
 
@@ -248,6 +248,24 @@ test('面板：listProjects / panelRoots 的读面边界', () => {
     assert.deepEqual(names, ['p1'], '只列含 status.md 的直接子目录')
     assert.ok(panelRoots({ workspaceRegistry: { list: () => [{ path: d }] } }).includes(d))
     assert.ok(panelRoots({}).length >= 1, 'registry 不可用时兜底到 cwd（不抛）')
+    // v19.27.29（DSH 0.4.0 workspace-environment）：Workspace.path 已移除，主目录在
+    //   registry.environments.mainDirectory(defaultEnvironmentId)；旧写法会读不到根而回落 cwd。
+    const v3ctx = {
+      workspaceRegistry: {
+        list: () => [{ id: 'w1', title: 't', defaultEnvironmentId: 'env-1' }],
+        environments: { mainDirectory: (id) => (id === 'env-1' ? d : '') },
+      },
+    }
+    assert.deepEqual(panelRoots(v3ctx), [d], '0.4.0 形态必须经 environments.mainDirectory 取根')
+    assert.deepEqual(panelRootsInfo(v3ctx), { roots: [d], rootSource: 'workspaceRegistry' },
+      '0.4.0 形态的根来源必须是 workspaceRegistry，不得再是 process.cwd-fallback')
+    // 混合表（升级过渡期可能同时有旧/新条目）与失效条目：各自取到/跳过，不抛
+    assert.deepEqual(panelRoots({
+      workspaceRegistry: {
+        list: () => [{ path: 'E:/legacy-root' }, { id: 'w1', defaultEnvironmentId: 'env-1' }, { id: 'dead', defaultEnvironmentId: 'env-x' }],
+        environments: { mainDirectory: (id) => (id === 'env-1' ? d : undefined) },
+      },
+    }), ['E:/legacy-root', d])
   } finally { rmSync(d, { recursive: true, force: true }) }
 })
 

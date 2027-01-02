@@ -37,9 +37,10 @@
 // v19.27.28（2026-12-28 · DSH 0.4.0-rc.1 兼容修订批）：0.4.0-rc.1 入白名单——用 Electron 运行时读取
 //   Desktop app.asar 内 0.4.0-rc.1 的 dsh-tools（lib/index.js + pipeline.js + shared-C64KO75P.js 等 lib 级产物）/
 //   dsh-agent-loop / dsh-system-prompt 真产物，跑 `probeContracts` 15 项全绿（派发形态 ×3、字段白名单、结果深冻、版本）；
-//   `ci.yml` 的 install-smoke 矩阵同步新增 `0.4.0-rc.1` leg。运行期实测见 OBSERVED 的版本表说明
-//   （桌面 0.4.0-rc.1 的实测：主行/三档行/技能 ×2/面板/客户端 2 席位 active；4 个原生工具在 19.27.27 缺席，
-//   本批已改为 ctx.inject 等服务到位后注册，修复后的完整运行期复核待桌面重装后补记）。
+//   `ci.yml` 的 install-smoke 矩阵同步新增 `0.4.0-rc.1` leg。桌面 0.4.0-rc.1 实测：主行/三档行/技能 ×2/
+//   面板/客户端 2 席位 active；4 个原生工具在 19.27.27 缺席，19.27.28 改为 ctx.inject 等服务到位后注册，
+//   桌面重装 19.27.28 后复核通过（4 个原生工具与三档 subagent 工具均在工具清单、loadedVersion==onDiskVersion==19.27.28、
+//   技能 v19.27.28 在册）；0.4.0-rc.1 运行期实测于 19.27.29 补入 OBSERVED_HOST_VERSIONS。
 export const VERIFIED_HOST_VERSIONS = Object.freeze(['0.1.2-rc.1', '0.1.7-rc.2', '0.2.1-rc.2', '0.3.0-rc.2', '0.4.0-rc.1'])
 
 // 运行期实测版本（v19.27.20 新增，2026-11-19）——**与上面那条白名单刻意分两列记**。
@@ -53,10 +54,11 @@ export const VERIFIED_HOST_VERSIONS = Object.freeze(['0.1.2-rc.1', '0.1.7-rc.2',
 // 准入：本仓 CHANGELOG 有一段带实证的核实记录（0.2.2-rc.3 = 19.27.18 批；0.2.2-rc.5 = 19.27.20 批；
 //   0.3.0-rc.2 = 19.27.26 批：Desktop 0.3.0-rc.2 上主行/三档行 active、技能 ×2 在册、H4 注入在场、
 //   /lunheng-panel/ping 200、客户端 3 席位 active、三档 subagent 工具可真见；4 个原生工具由随包 defineTool 兼容实现补回）。
-// v19.27.28 仍未把 0.4.0-rc.1 并入 OBSERVED：本次桌面实测证明了技能/面板/客户端等运行期面，但 4 个原生工具
-//   在 19.27.27 上缺席（已由本批的 ctx.inject 等待修复，需在桌面重装新版本后再补运行期工具有效的证据）；
-//   按本表准入「N 项运行期证据齐全才记 OBSERVED」的口径，先只记 VERIFIED（产物级 15/15 已证）。
-export const OBSERVED_HOST_VERSIONS = Object.freeze(['0.2.2-rc.3', '0.2.2-rc.5', '0.3.0-rc.2'])
+// v19.27.29：0.4.0-rc.1 并入 OBSERVED——桌面重装 19.27.28 后复核：主行/三档行 active、技能 ×2 在册、
+//   /lunheng-panel/ping 200 且 loadedVersion==onDiskVersion==19.27.28、客户端席位 active、4 个原生工具与三档
+//   subagent 工具均在实时工具清单；19.27.29 另修 panelRoots 对 0.4.0 workspace-environment 形态的读取
+//   （workspace.path 已移入 environments.mainDirectory(defaultEnvironmentId)）。
+export const OBSERVED_HOST_VERSIONS = Object.freeze(['0.2.2-rc.3', '0.2.2-rc.5', '0.3.0-rc.2', '0.4.0-rc.1'])
 
 // 探针默认目标 = lockfile 实装值。保留旧导出名：测试与脚本仍按 `CONTRACT_HOST_VERSION` 引用。
 export const CONTRACT_HOST_VERSION = VERIFIED_HOST_VERSIONS[0]

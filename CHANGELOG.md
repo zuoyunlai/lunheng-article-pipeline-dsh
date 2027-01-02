@@ -2,6 +2,17 @@
 
 本文件记录 DSH bundle（lunheng-article-pipeline）的版本历史。DSH 版独立维护、独立版本线：**v17.0.0 起版本号 = 纯语义化版本，迭代号进 major**（`2.5.2-dsh.17` → `17.0.0` → `18.0.0`；历史 `-dsh.N` 段见下）。方案变更理由与映射见 `## 17.0.0` 段。
 
+## 19.27.29 — 2027-01-02
+
+<!-- 行为变更 2 条 | 锚点 = CHANGELOG.md § 19.27.29（面板工作区根兼容 DSH 0.4.0 环境模型 / 0.4.0-rc.1 补入 OBSERVED_HOST_VERSIONS） -->
+
+> **主题**：修 `19.27.28` 在 DSH 0.4.0-rc.1 上的面板工作区根回归（截图批）并补齐运行期台账。**一句话**：`Workspace.path` 已被 0.4.0 移除，面板根目录改从 `workspaceRegistry.environments.mainDirectory(defaultEnvironmentId)` 读取（旧形态 `path` 仍保留回退）；0.4.0-rc.1 桌面重装复核通过，补入 `OBSERVED_HOST_VERSIONS`。
+
+- **① 面板 `panelRoots()` 兼容 DSH 0.4.0 工作区环境模型**：0.4.0-rc.1 上面板 `roots` 指向 profile 目录（`process.cwd` 回落，`rootsSource: process.cwd-fallback`），误报未发现 `run/<项目>/`。根因：DSH 0.4.0 的 `workspace` 存储域升到 v3，`Workspace.path` 移除、主目录改在 `registry.environments.mainDirectory(workspace.defaultEnvironmentId)`；旧 `panelRoots` 只认 `w.path` → 读不到任何根 → 回落 `process.cwd()`。现 `lib/panel.mjs` 新增 `workspaceMainDirectory()`：优先 `w.path`（旧宿主），拿不到再读新环境 API；`panelRootsInfo()` 与 `panelRoots()` 共用同一判据。实际工作区未搬迁（存储 v3 中「论衡插件开发」仍指向 `E:\HERNESS`）。`tests/panel.test.mjs` 新增 0.4.0 形态 / 混合表 / 失效条目的回归断言。
+- **② `0.4.0-rc.1` 补入 `OBSERVED_HOST_VERSIONS`**：桌面重装 `19.27.28` 后运行期复核通过：`/lunheng-panel/ping` 200 且 `loadedVersion == onDiskVersion == 19.27.28`，技能 v19.27.28 在册，4 个原生工具（`lunheng_m_gate` / `lunheng_char_count` / `lunheng_handoff_check` / `lunheng_ethics_sanitize`）与三档 subagent 工具均在实时工具清单；`scripts/_lib/host-contract.mjs` 与 `docs/installation.md`、五语 README、`CONTRIBUTING.md` 同步。
+
+**验证**：全量回归 **1488/1488 通过**（runner 计 1491 例 = 1488 通过 + 3 个带理由跳过，0 失败；`skipped ≠ 通过`）；`tests/panel.test.mjs` **73/73**（含新增 0.4.0 环境模型根解析断言）；门 1-4 均 exit 0（一致性 / 打包面 `STRICT_WARN=1` / 卫生门 / `pack-smoke`）；`derive-facts --check`、`host-contract-probe`、`host-install-smoke`（本机 dsh 0.4.0-rc.1 隔离 DSH_HOME）均 exit 0。运行期：桌面重装 19.27.28 后复核（4 个原生工具 + 三档 subagent 真见 / ping `loadedVersion == onDiskVersion == 19.27.28` / 技能 v19.27.28 在册）；19.27.29 的面板根修复待桌面重装新版本后复核。
+
 ## 19.27.28 — 2026-12-28
 
 <!-- 行为变更 3 条 | 锚点 = CHANGELOG.md § 19.27.28（DSH 0.4.0-rc.1 兼容修订批：engines <0.5.0 + 0.4.0-rc.1 宿主证据 / 原生工具改 ctx.inject 等服务到位 / 清理已移除 workflow 配方） -->
